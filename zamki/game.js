@@ -5,10 +5,60 @@
 
 /* ====================== WYMIARY ====================== */
 var FW = 1280, FH = 560, UIH = 210;
-var LANE_Y = [172, 404];
+var PATH_PTS = [
+  [120,280],[215,280],[300,112],[420,88],[520,178],[560,330],[640,462],
+  [762,472],[852,358],[882,198],[962,100],[1082,132],[1142,280],[1168,280]
+];
 var CASTLE = { w:96, h:216, lx:26, rx:FW-122, y:FH/2-108 };
-var SPAWN_X = [CASTLE.lx + CASTLE.w + 14, CASTLE.rx - 14];
 var MID = FW/2;
+
+/* ---------- trasa: wygładzenie i próbkowanie ---------- */
+var PATH = null, PATH_LEN = 0;
+function catmull(p0, p1, p2, p3, t){
+  var t2 = t*t, t3 = t2*t;
+  return [
+    0.5*((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
+    0.5*((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)
+  ];
+}
+function buildPath(){
+  var pts = PATH_PTS, out = [], i, t;
+  for (i=0; i<pts.length-1; i++){
+    var p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)];
+    for (t=0; t<1; t += 1/22) out.push(catmull(p0, p1, p2, p3, t));
+  }
+  out.push(pts[pts.length-1].slice());
+  /* długość skumulowana + styczne */
+  var acc = 0;
+  for (i=0;i<out.length;i++){
+    var a = out[i], b = out[Math.min(out.length-1, i+1)], c = out[Math.max(0, i-1)];
+    a[2] = acc;                                   /* dystans od startu */
+    a[3] = Math.atan2(b[1]-c[1], b[0]-c[0]);      /* kąt stycznej */
+    if (i < out.length-1) acc += Math.hypot(b[0]-a[0], b[1]-a[1]);
+  }
+  PATH_LEN = acc;
+  return out;
+}
+PATH = buildPath();
+
+/* punkt na trasie w odległości s od startu */
+function atPath(sDist){
+  var lo = 0, hi = PATH.length - 1;
+  if (sDist <= 0) return PATH[0];
+  if (sDist >= PATH_LEN) return PATH[hi];
+  while (lo < hi - 1){
+    var mid = (lo + hi) >> 1;
+    if (PATH[mid][2] <= sDist) lo = mid; else hi = mid;
+  }
+  var a = PATH[lo], b = PATH[hi];
+  var seg = b[2] - a[2] || 1, f = (sDist - a[2]) / seg;
+  return [a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f, sDist, a[3]];
+}
+function pathXY(sDist, off){
+  var p = atPath(sDist);
+  var n = p[3] + Math.PI/2;
+  return { x: p[0] + Math.cos(n) * off, y: p[1] + Math.sin(n) * off, ang: p[3] };
+}
 
 /* ====================== JEDNOSTKI ====================== */
 /* tech: poziom koszar wymagany do kupna */
@@ -71,16 +121,15 @@ var G = null;
 
 /* ====================== POLA POD WIEŻE ====================== */
 function buildSlots(){
-  var out = [], id = 0, side, lane, i;
-  var xsL = [285, 475], xsR = [FW-285-60, FW-475-60];
-  for (side=0; side<2; side++){
-    var xs = side === 0 ? xsL : xsR;
-    for (lane=0; lane<2; lane++){
-      for (i=0;i<2;i++){
-        var dy = (i % 2 === 0) ? -90 : 90;
-        out.push({ id:id++, side:side, lane:lane, x:xs[i], y:LANE_Y[lane] + dy });
-      }
-    }
+  /* pola rozstawione wzdłuż trasy, naprzemiennie po obu jej stronach */
+  var fr = [0.11, 0.21, 0.31, 0.41, 0.59, 0.69, 0.79, 0.89];
+  var sideOff = [-80, 80, -80, 80, 80, -80, 80, -80];
+  var out = [];
+  for (var i=0;i<fr.length;i++){
+    var p = pathXY(PATH_LEN * fr[i], sideOff[i]);
+    out.push({ id:i, side: fr[i] < 0.5 ? 0 : 1,
+               x: Math.max(40, Math.min(FW-40, p.x)),
+               y: Math.max(40, Math.min(FH-40, p.y)) });
   }
   return out;
 }
@@ -102,30 +151,32 @@ function newGame(players){
 }
 
 /* ====================== JEDNOSTKI ====================== */
-function spawnUnit(team, lane, type, owner){
+function spawnUnit(team, type, owner){
   var d = UNITS[type], p = G.p[owner] || G.p[team];
   var hp = Math.round(d.hp * hpMulFor(p));
   var n = G.u.length;
+  var s0 = team === 0 ? 0 : PATH_LEN;
+  var off = ((n % 5) - 2) * 9;
+  var pos = pathXY(s0, off);
   G.u.push({
-    id: G.nextId++, team:team, lane:lane, type:type, owner:owner,
-    x: SPAWN_X[team], y: LANE_Y[lane] + ((n % 5) - 2) * 9,
+    id: G.nextId++, team:team, type:type, owner:owner,
+    s: s0, off: off, x: pos.x, y: pos.y, face: team === 0 ? 1 : -1,
     hp: hp, max: hp, dmgMul: dmgMulFor(p),
     cd: Math.random()*0.3, slow:0, hitT:0, walk:Math.random()*10, atk:0
   });
 }
 function dirOf(team){ return team === 0 ? 1 : -1; }
-function enemyCastleX(team){ return team === 0 ? CASTLE.rx : CASTLE.lx + CASTLE.w; }
-
 function nearestTarget(u){
+  /* dystans liczony wzdłuż trasy — wszyscy idą tą samą drogą */
   var best = null, bd = 1e9, dir = dirOf(u.team), i;
   for (i=0;i<G.u.length;i++){
     var o = G.u[i];
-    if (o.team === u.team || o.lane !== u.lane || o.hp <= 0) continue;
-    if ((o.x - u.x) * dir < -14) continue;
-    var d = Math.abs(o.x - u.x) + Math.abs(o.y - u.y) * 0.3;
-    if (d < bd){ bd = d; best = o; }
+    if (o.team === u.team || o.hp <= 0) continue;
+    var ds = (o.s - u.s) * dir;
+    if (ds < -16) continue;
+    if (ds < bd){ bd = ds; best = o; }
   }
-  return best ? { o:best, d:bd } : null;
+  return best ? { o:best, d:Math.max(0, bd) } : null;
 }
 function dmgOf(u, targetType){
   var d = UNITS[u.type];
@@ -151,7 +202,7 @@ function stepUnits(dt){
 
     var d = UNITS[u.type], dir = dirOf(u.team);
     var tgt = nearestTarget(u);
-    var distCastle = (enemyCastleX(u.team) - u.x) * dir;
+    var distCastle = u.team === 0 ? (PATH_LEN - u.s) : u.s;
 
     if (tgt && tgt.d <= d.rng){
       if (u.cd <= 0){
@@ -166,22 +217,29 @@ function stepUnits(dt){
         var side = 1 - u.team;
         var cd2 = d.dmg * d.cas * (u.dmgMul || 1);
         G.hp[side] -= cd2;
-        G.fx.push({ k:'spark', x:enemyCastleX(u.team), y:u.y, t:0, life:0.3, col:'#ffb45a' });
+        G.fx.push({ k:'spark', x:u.x + dir*14, y:u.y - 6, t:0, life:0.3, col:'#ffb45a' });
         if (G.hp[side] <= 0 && !G.over){ G.hp[side] = 0; G.over = true; G.winner = u.team; }
       }
     } else {
       var sp = d.sp * (u.slow > 0 ? 0.55 : 1);
-      u.x += dir * sp * dt;
+      u.s += dir * sp * dt;
+      if (u.s < 0) u.s = 0;
+      if (u.s > PATH_LEN) u.s = PATH_LEN;
       u.walk += sp * dt;
+      /* rozsuwanie w poprzek drogi, żeby się nie nakładali */
       for (var j=0;j<G.u.length;j++){
         var o = G.u[j];
-        if (o === u || o.lane !== u.lane) continue;
-        if (Math.abs(o.x - u.x) < 12 && Math.abs(o.y - u.y) < 16) u.y -= (o.y > u.y ? 1 : -1) * 22 * dt;
+        if (o === u) continue;
+        if (Math.abs(o.s - u.s) < 13 && Math.abs(o.off - u.off) < 15)
+          u.off -= (o.off > u.off ? 1 : -1) * 24 * dt;
       }
-      var ly = LANE_Y[u.lane];
-      if (u.y < ly - 46) u.y = ly - 46;
-      if (u.y > ly + 46) u.y = ly + 46;
+      if (u.off < -40) u.off = -40;
+      if (u.off > 40) u.off = 40;
     }
+    /* pozycja na planszy wynika z miejsca na trasie */
+    var pos = pathXY(u.s, u.off);
+    u.x = pos.x; u.y = pos.y;
+    u.face = Math.cos(pos.ang) * dir >= 0 ? 1 : -1;
   }
 }
 function hitSpark(x, y){ G.fx.push({ k:'spark', x:x, y:y, t:0, life:0.22, col:'#ffe9a8' }); }
@@ -245,15 +303,15 @@ function stepTowers(dt){
 
 /* ====================== ROZKAZY ====================== */
 function canAfford(pi, c){ return G.p[pi].gold >= c; }
-function cmdUnit(pi, lane, type){
+function cmdUnit(pi, type){
   if (G.over) return;
   var p = G.p[pi], d = UNITS[type];
-  if (!d || lane < 0 || lane > 1) return;
+  if (!d) return;
   if (p.tech[0] < d.tech) return;                 /* zablokowane w koszarach */
   var c = unitCostFor(p, type);
   if (!canAfford(pi, c)) return;
   p.gold -= c;
-  spawnUnit(p.team, lane, type, pi);
+  spawnUnit(p.team, type, pi);
 }
 function cmdTower(pi, slotId, type){
   if (G.over) return;
@@ -297,7 +355,7 @@ function cmdTech(pi, branch){
   G.fx.push({ k:'tech', x:0, y:0, t:0, life:0.6, team:p.team });
 }
 function applyCmd(pi, c){
-  if (c.k === 'u') cmdUnit(pi, c.lane, c.type);
+  if (c.k === 'u') cmdUnit(pi, c.type);
   else if (c.k === 't') cmdTower(pi, c.slot, c.type);
   else if (c.k === 'g') cmdUpgrade(pi, c.slot);
   else if (c.k === 's') cmdSell(pi, c.slot);
@@ -354,7 +412,7 @@ function aiTurn(dt){
     else want2 = [0,0,1,1,2,3][(Math.random()*6)|0];
     if (G.t > 110 && ai.gold > 700 && ai.tech[0] >= 3 && Math.random() < 0.35) want2 = 4;
     while (want2 > 0 && ai.tech[0] < UNITS[want2].tech) want2--;
-    cmdUnit(1, Math.random() < 0.5 ? 0 : 1, want2);
+    cmdUnit(1, want2);
   }
 }
 
@@ -400,7 +458,7 @@ function packState(){
   for (i=0;i<G.u.length;i++){
     var u = G.u[i];
     o.u.push([R(u.x), R(u.y), u.team, u.type, R(u.hp), u.max, R(u.walk),
-              u.slow>0?1:0, u.hitT>0?1:0, u.atk>0?1:0]);
+              u.slow>0?1:0, u.hitT>0?1:0, u.atk>0?1:0, u.face]);
   }
   for (i=0;i<G.proj.length;i++){
     var p = G.proj[i];
@@ -423,7 +481,7 @@ function applyState(s){
   for (var i=0;i<4;i++){ G.p[i].gold = s.g[i]; G.p[i].inc = s.inc[i]; G.p[i].tech = s.th[i]; }
   G.u = s.u.map(function(a){
     return { x:a[0], y:a[1], team:a[2], type:a[3], hp:a[4], max:a[5], walk:a[6],
-             slow:a[7]?1:0, hitT:a[8]?1:0, atk:a[9]?1:0 };
+             slow:a[7]?1:0, hitT:a[8]?1:0, atk:a[9]?1:0, face:a[10] };
   });
   G.proj = s.pr.map(function(a){ return { x:a[0], y:a[1], k:a[2], ang:a[3], col:a[4] }; });
   G.towers = {};
@@ -442,7 +500,7 @@ function order(c){
 }
 
 /* ====================== STEROWANIE ====================== */
-var sel = { tower:-1, lane:0, techOpen:false, hover:null };
+var sel = { tower:-1, techOpen:false, hover:null };
 var mouse = { x:0, y:0, overSlot:-1 };
 
 function canvasPoint(ev){
@@ -489,10 +547,9 @@ window.addEventListener('keydown', function(e){
   var k = e.code;
   if (k === 'KeyT'){ sel.techOpen = !sel.techOpen; return; }
   if (k === 'Escape'){ if (sel.techOpen) sel.techOpen = false; else sel.tower = -1; return; }
-  if (k === 'Tab'){ e.preventDefault(); sel.lane = 1 - sel.lane; return; }
   if (k === 'KeyI'){ order({ k:'i' }); return; }
   var ui = ['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(k);
-  if (ui >= 0){ order({ k:'u', lane: e.shiftKey ? 1 - sel.lane : sel.lane, type:ui }); return; }
+  if (ui >= 0){ order({ k:'u', type:ui }); return; }
   var ti = ['KeyQ','KeyW','KeyE','KeyR'].indexOf(k);
   if (ti >= 0){ sel.tower = sel.tower === ti ? -1 : ti; return; }
 });
@@ -503,7 +560,6 @@ function uiButtons(){
   var out = [], i;
   for (i=0;i<UNITS.length;i++) out.push({ kind:'u', i:i, x:BAR.unitX + i*106, y:BAR.cardY, w:BAR.cardW, h:BAR.cardH });
   for (i=0;i<TOWERS.length;i++) out.push({ kind:'t', i:i, x:BAR.towX + i*106, y:BAR.cardY, w:BAR.cardW, h:BAR.cardH });
-  out.push({ kind:'lane', x:30, y:FH+34, w:230, h:40 });
   out.push({ kind:'inc',  x:30, y:FH+82, w:230, h:46 });
   out.push({ kind:'tech', x:30, y:FH+136, w:230, h:46 });
   return out;
@@ -519,10 +575,9 @@ function hitUi(x, y){
 function uiClick(x, y, shift){
   var b = hitUi(x, y);
   if (!b) return;
-  if (b.kind === 'u') order({ k:'u', lane: shift ? 1 - sel.lane : sel.lane, type:b.i });
+  if (b.kind === 'u') order({ k:'u', type:b.i });
   else if (b.kind === 't') sel.tower = sel.tower === b.i ? -1 : b.i;
   else if (b.kind === 'inc') order({ k:'i' });
-  else if (b.kind === 'lane') sel.lane = 1 - sel.lane;
   else if (b.kind === 'tech') sel.techOpen = !sel.techOpen;
 }
 
@@ -638,11 +693,21 @@ function shadow(x, y, w, h){
 
 /* ====================== TEREN ====================== */
 var DECOR = null;
+/* przybliżona odległość punktu od trasy */
+function distToPath(x, y){
+  var best = 1e9;
+  for (var i=0;i<PATH.length;i+=2){
+    var dx = PATH[i][0] - x, dy = PATH[i][1] - y;
+    var d = dx*dx + dy*dy;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
 function makeDecor(){
   var out = [], i;
   for (i=0;i<90;i++){
     var x = seeded(i*3+1) * FW, y = seeded(i*7+5) * FH;
-    var nearLane = Math.abs(y - LANE_Y[0]) < 74 || Math.abs(y - LANE_Y[1]) < 74;
+    var nearLane = distToPath(x, y) < 82;
     var nearSlot = SLOTS.some(function(s){ return Math.abs(s.x-x) < 48 && Math.abs(s.y-y) < 48; });
     var nearCastle = x < CASTLE.lx + CASTLE.w + 24 || x > CASTLE.rx - 24;
     if (nearLane || nearSlot || nearCastle) continue;
@@ -678,18 +743,32 @@ function drawTerrain(){
     var x = seeded(i*5+2) * FW, y = seeded(i*9+4) * FH;
     ctx.fillRect(x, y, 3, 2);
   }
-  /* drogi */
-  for (var l=0;l<2;l++){
-    var ly = LANE_Y[l];
-    var rg = ctx.createLinearGradient(0, ly-56, 0, ly+56);
-    rg.addColorStop(0, '#5f4f36'); rg.addColorStop(0.5, '#73603f'); rg.addColorStop(1, '#5f4f36');
-    ctx.fillStyle = rg; ctx.fillRect(0, ly - 56, FW, 112);
-    ctx.fillStyle = 'rgba(0,0,0,.18)';
-    ctx.fillRect(0, ly - 58, FW, 3); ctx.fillRect(0, ly + 55, FW, 3);
-    for (var s2=0;s2<70;s2++){
-      var sx = seeded(s2*17 + l*31) * FW, sy = ly - 48 + seeded(s2*23 + l*13) * 96;
-      ctx.fillStyle = seeded(s2*29+l) < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.07)';
-      ctx.fillRect(sx, sy, 4, 3);
+  /* kręta droga */
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function tracePath(){
+    ctx.beginPath();
+    ctx.moveTo(PATH[0][0], PATH[0][1]);
+    for (var i=1;i<PATH.length;i++) ctx.lineTo(PATH[i][0], PATH[i][1]);
+  }
+  tracePath(); ctx.strokeStyle = 'rgba(28,38,22,.45)'; ctx.lineWidth = 112; ctx.stroke();
+  tracePath(); ctx.strokeStyle = '#6a5739'; ctx.lineWidth = 104; ctx.stroke();
+  tracePath(); ctx.strokeStyle = '#7a6544'; ctx.lineWidth = 92;  ctx.stroke();
+  tracePath(); ctx.strokeStyle = 'rgba(140,118,80,.35)'; ctx.lineWidth = 42; ctx.stroke();
+  /* kamyki na drodze */
+  for (var s2=0; s2<150; s2++){
+    var sp3 = seeded(s2*17+5) * PATH_LEN;
+    var so = (seeded(s2*23+11) - 0.5) * 92;
+    var pp = pathXY(sp3, so);
+    ctx.fillStyle = seeded(s2*29+7) < 0.5 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.08)';
+    ctx.fillRect(pp.x, pp.y, 4, 3);
+  }
+  /* kamienne obrzeże */
+  for (var e2=0; e2<78; e2++){
+    var ep = (e2 / 78) * PATH_LEN;
+    for (var sgn=-1; sgn<=1; sgn+=2){
+      var q = pathXY(ep, sgn * 54);
+      ctx.fillStyle = 'rgba(90,96,88,.5)';
+      ctx.beginPath(); ctx.ellipse(q.x, q.y, 5, 3.4, 0, 0, 6.2832); ctx.fill();
     }
   }
   if (!DECOR) DECOR = makeDecor();
@@ -697,12 +776,21 @@ function drawTerrain(){
     var d = DECOR[i];
     if (d.k === 'tree') drawTree(d.x, d.y, d.s); else drawRock(d.x, d.y, d.s);
   }
-  /* granica środka — słupki */
-  for (var py=14; py<FH; py+=46){
-    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(MID - 2, py, 5, 26);
-    ctx.fillStyle = WOOD; ctx.fillRect(MID - 3, py - 2, 5, 26);
-    ctx.fillStyle = WOOD_D; ctx.fillRect(MID - 3, py - 2, 5, 4);
+  /* znacznik połowy trasy */
+  var hp2 = pathXY(PATH_LEN * 0.5, 0);
+  for (var sgn2=-1; sgn2<=1; sgn2+=2){
+    var q2 = pathXY(PATH_LEN * 0.5, sgn2 * 56);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(q2.x - 3, q2.y - 2, 7, 28);
+    ctx.fillStyle = WOOD; ctx.fillRect(q2.x - 4, q2.y - 6, 7, 28);
+    ctx.fillStyle = WOOD_D; ctx.fillRect(q2.x - 4, q2.y - 6, 7, 5);
   }
+  ctx.save();
+  ctx.setLineDash([8, 8]);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  var a3 = pathXY(PATH_LEN*0.5, -52), b3 = pathXY(PATH_LEN*0.5, 52);
+  ctx.moveTo(a3.x, a3.y); ctx.lineTo(b3.x, b3.y); ctx.stroke();
+  ctx.restore();
   /* winieta */
   var vg = ctx.createRadialGradient(MID, FH/2, FH*0.35, MID, FH/2, FH*0.95);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)');
@@ -786,7 +874,7 @@ function drawCastle(team){
 }
 
 /* ====================== JEDNOSTKI ====================== */
-function unitFlip(team){ return team === 0 ? 1 : -1; }
+function unitFlip(u){ return u.face || (u.team === 0 ? 1 : -1); }
 
 function drawSoldierBase(T, legPhase, bodyW, bodyH){
   /* nogi */
@@ -814,7 +902,7 @@ function drawHead(helmetCol){
   }
 }
 function drawUnit(u){
-  var T = TEAM[u.team], f = unitFlip(u.team);
+  var T = TEAM[u.team], f = unitFlip(u);
   var legPhase = u.walk * 0.33;
   var swing = u.atk > 0 ? (1 - u.atk / 0.3) : 0;
   shadow(u.x, u.y + 3, u.type === 4 ? 25 : (u.type === 3 ? 21 : 13), u.type === 4 ? 8 : 5);
@@ -1233,17 +1321,6 @@ function drawBar(){
       if (!lock2) iconTower(b.i, b.x + b.w/2, b.y + 56, 1.05);
       ctx.fillStyle = '#5b667c'; ctx.font = '10px ui-sans-serif, system-ui';
       ctx.textAlign = 'right'; ctx.fillText(td.key, b.x + b.w - 7, b.y + 15); ctx.textAlign = 'left';
-    } else if (b.kind === 'lane'){
-      rr(b.x, b.y, b.w, b.h, 8, '#1c2433');
-      ctx.fillStyle = '#cfd6e4'; ctx.font = '13px ui-sans-serif, system-ui';
-      ctx.fillText('Alejka: ' + (sel.lane === 0 ? 'GÓRNA' : 'DOLNA'), b.x + 12, b.y + 25);
-      ctx.fillStyle = '#5b667c'; ctx.font = '11px ui-sans-serif, system-ui';
-      ctx.fillText('[Tab]', b.x + b.w - 42, b.y + 25);
-      /* podgląd alejki */
-      ctx.fillStyle = sel.lane === 0 ? '#ffd87a' : '#39455c';
-      ctx.fillRect(b.x + 150, b.y + 12, 26, 6);
-      ctx.fillStyle = sel.lane === 1 ? '#ffd87a' : '#39455c';
-      ctx.fillRect(b.x + 150, b.y + 22, 26, 6);
     } else if (b.kind === 'inc'){
       var full = me.inc >= INC_MAX, cc = incCost(me.inc);
       rr(b.x, b.y, b.w, b.h, 8, full ? '#1a1f2b' : (me.gold >= cc ? '#28344a' : '#1e2534'));
@@ -1266,7 +1343,7 @@ function drawBar(){
     }
   }
   ctx.fillStyle = '#5b667c'; ctx.font = '11px ui-sans-serif, system-ui';
-  ctx.fillText('Shift + jednostka → druga alejka    ·    klik w pole = wieża    ·    klik w swoją wieżę = ulepszenie    ·    Shift / prawy przycisk = sprzedaż',
+  ctx.fillText('klik w pole przy trasie = wieża    ·    klik w swoją wieżę = ulepszenie    ·    Shift / prawy przycisk = sprzedaż    ·    [T] drzewko',
                BAR.unitX, FH + 142);
   var T = TEAM[me.team];
   ctx.fillStyle = T.main; ctx.font = 'bold 12px ui-sans-serif, system-ui';

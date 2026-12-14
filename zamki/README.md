@@ -1,8 +1,9 @@
 # Dwa Zamki
 
-Bitwa 1v1 i 2v2 w przeglądarce. Mapa podzielona na pół, dwie alejki, zamek na każdym końcu.
-Kupujesz jednostki — same maszerują na drugą stronę i biją się z wojskiem przeciwnika.
-Na swojej połowie stawiasz wieże. Wygrywa ten, kto pierwszy rozwali zamek.
+Bitwa 1v1 i 2v2 w przeglądarce. Jedna długa kręta trasa między dwoma zamkami.
+Kupujesz jednostki — same ruszają drogą na drugą stronę i zderzają się z wojskiem
+przeciwnika gdzieś po drodze. Przy swojej połowie trasy stawiasz wieże.
+Wygrywa ten, kto pierwszy rozwali zamek.
 
 Gra na żywo: https://restian5.github.io/zamki/
 
@@ -21,8 +22,7 @@ Każdy gracz ma własne złoto, drużyna ma wspólny zamek.
 | Akcja | Klawisz |
 |---|---|
 | Kupno jednostki | 1–5 |
-| Jednostka do drugiej alejki | Shift + 1–5 |
-| Zmiana aktywnej alejki | Tab |
+| Drzewko ulepszeń | T |
 | Wybór wieży | Q W E R, potem klik w pole |
 | Ulepszenie wieży | klik w swoją wieżę |
 | Sprzedaż wieży | Shift lub prawy przycisk na wieży |
@@ -40,7 +40,8 @@ Każdy gracz ma własne złoto, drużyna ma wspólny zamek.
 
 ## Wieże
 
-Cztery pola na stronę, dwa na alejkę. Jednostki nie atakują wież — muszą przejść pod ostrzałem.
+Cztery pola na stronę, rozstawione wzdłuż trasy po obu jej stronach.
+Jednostki nie atakują wież — muszą przejść pod ostrzałem.
 
 | Wieża | Koszt | Cecha |
 |---|---|---|
