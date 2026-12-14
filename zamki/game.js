@@ -6,8 +6,9 @@
 /* ====================== WYMIARY ====================== */
 var FW = 1280, FH = 560, UIH = 210;
 var PATH_PTS = [
-  [120,280],[215,280],[300,112],[420,88],[520,178],[560,330],[640,462],
-  [762,472],[852,358],[882,198],[962,100],[1082,132],[1142,280],[1168,280]
+  [120,300],[180,300],[235,110],[320,72],[405,135],[450,315],[495,470],
+  [580,508],[665,448],[710,288],[758,128],[845,78],[930,128],[975,290],
+  [1015,450],[1080,500],[1140,420],[1158,330],[1162,300]
 ];
 var CASTLE = { w:96, h:216, lx:26, rx:FW-122, y:FH/2-108 };
 var MID = FW/2;
@@ -63,52 +64,143 @@ function pathXY(sDist, off){
 /* ====================== JEDNOSTKI ====================== */
 /* tech: poziom koszar wymagany do kupna */
 var UNITS = [
-  { id:0, name:'Piechur',  key:'1', cost:45,  hp:130, dmg:14, rng:26,  sp:72,  as:0.85, bonus:-1, mul:1,   cas:1,   tech:0, col:'#cfd6e4' },
-  { id:1, name:'Łucznik',  key:'2', cost:70,  hp:76,  dmg:13, rng:150, sp:66,  as:1.00, bonus:4,  mul:1.6, cas:0.6, tech:0, col:'#9fe0a0' },
-  { id:2, name:'Włócznik', key:'3', cost:85,  hp:160, dmg:16, rng:40,  sp:62,  as:0.95, bonus:3,  mul:2.4, cas:0.8, tech:1, col:'#f0cf7a' },
-  { id:3, name:'Jeździec', key:'4', cost:130, hp:240, dmg:22, rng:28,  sp:124, as:0.75, bonus:1,  mul:2.0, cas:1.2, tech:2, col:'#e39a6a' },
-  { id:4, name:'Taran',    key:'5', cost:240, hp:640, dmg:18, rng:34,  sp:44,  as:1.30, bonus:-1, mul:1,   cas:4.5, tech:3, col:'#b58cd8' }
+  { id:0, name:'Piechur',  key:'1', cost:45,  hp:130, dmg:14, rng:26,  sp:72,  as:0.85, bonus:-1, mul:1,   cas:1, col:'#cfd6e4' },
+  { id:1, name:'Łucznik',  key:'2', cost:70,  hp:76,  dmg:13, rng:150, sp:66,  as:1.00, bonus:4,  mul:1.6, cas:0.6, col:'#9fe0a0' },
+  { id:2, name:'Włócznik', key:'3', cost:85,  hp:160, dmg:16, rng:40,  sp:62,  as:0.95, bonus:3,  mul:2.4, cas:0.8, col:'#f0cf7a' },
+  { id:3, name:'Jeździec', key:'4', cost:130, hp:240, dmg:22, rng:28,  sp:124, as:0.75, bonus:1,  mul:2.0, cas:1.2, col:'#e39a6a' },
+  { id:4, name:'Taran',    key:'5', cost:240, hp:640, dmg:18, rng:34,  sp:44,  as:1.30, bonus:-1, mul:1,   cas:4.5, col:'#b58cd8' }
 ];
 /* ====================== WIEŻE ====================== */
 var TOWERS = [
-  { id:0, name:'Łucznia', key:'Q', cost:90,  dmg:18, rng:146, as:0.80, splash:0,  slow:0,    tech:0, col:'#8fd4a0' },
-  { id:1, name:'Balista', key:'W', cost:170, dmg:58, rng:196, as:1.70, splash:0,  slow:0,    tech:1, col:'#d8b06a' },
-  { id:2, name:'Ogień',   key:'E', cost:210, dmg:30, rng:120, as:1.10, splash:46, slow:0,    tech:2, col:'#e2795a' },
-  { id:3, name:'Mróz',    key:'R', cost:150, dmg:13, rng:136, as:0.90, splash:34, slow:0.45, tech:3, col:'#7fc7e8' }
+  { id:0, name:'Łucznia', key:'Q', cost:90,  dmg:18, rng:146, as:0.80, splash:0,  slow:0,    col:'#8fd4a0' },
+  { id:1, name:'Balista', key:'W', cost:170, dmg:58, rng:196, as:1.70, splash:0,  slow:0,    col:'#d8b06a' },
+  { id:2, name:'Ogień',   key:'E', cost:210, dmg:30, rng:120, as:1.10, splash:46, slow:0,    col:'#e2795a' },
+  { id:3, name:'Mróz',    key:'R', cost:150, dmg:13, rng:136, as:0.90, splash:34, slow:0.45, col:'#7fc7e8' }
 ];
 var TOWER_LV = 3;
 
-/* ====================== DRZEWKO ====================== */
-/* cztery gałęzie po trzy poziomy; każdy poziom wymaga poprzedniego */
-var TECH = [
-  { id:0, key:'bar',    name:'Koszary',  col:'#e0b45a',
-    desc:['Werbunek włóczników', 'Werbunek jeźdźców', 'Werbunek taranów'],
-    cost:[160, 300, 520] },
-  { id:1, key:'forge',  name:'Kuźnia',   col:'#e2795a',
-    desc:['Jednostki +15% obrażeń', 'Jednostki +30% obrażeń', 'Jednostki +50% obrażeń i +10% życia'],
-    cost:[200, 380, 620] },
-  { id:2, key:'work',   name:'Warsztat', col:'#7fc7e8',
-    desc:['Budowa balist', 'Budowa wież ognia', 'Budowa wież mrozu, wieże +12% zasięgu'],
-    cost:[180, 340, 560] },
-  { id:3, key:'market', name:'Targ',     col:'#8fd4a0',
-    desc:['Dochód +6/s', 'Dochód +12/s, jednostki tańsze o 8%', 'Dochód +20/s, jednostki tańsze o 15%'],
-    cost:[150, 320, 560] }
+/* ====================== DRZEWKA ULEPSZEŃ ======================
+   Trzy drzewka po 7 poziomów. Na każdym poziomie wybierasz jedno z trzech. */
+var TREES = [
+  { name:'Wojsko', col:'#e0b45a', icon:0 },
+  { name:'Wieże',  col:'#7fc7e8', icon:2 },
+  { name:'Zamek',  col:'#8fd4a0', icon:3 }
 ];
-function techLv(p, branch){ return p.tech[branch]; }
-function unitCostFor(p, type){
-  var m = [1, 1, 0.92, 0.85][p.tech[3]];
-  return Math.round(UNITS[type].cost * m);
-}
-function dmgMulFor(p){ return [1, 1.15, 1.30, 1.50][p.tech[1]]; }
-function hpMulFor(p){ return p.tech[1] >= 3 ? 1.10 : 1; }
-function rangeMulFor(p){ return p.tech[2] >= 3 ? 1.12 : 1; }
-function incomeOf(p){ return BASE_INCOME + p.inc * INC_STEP + [0, 6, 12, 20][p.tech[3]]; }
+var LV_COST = [180, 320, 480, 680, 920, 1200, 1600];
 
-var CASTLE_HP = 3600;
-var START_GOLD = 200;
-var BASE_INCOME = 8;
-var INC_STEP = 7, INC_MAX = 8;
-var incCost = function(lv){ return 140 + lv * 110; };
+function P(n, d, f){ return { n:n, d:d, f:f }; }
+var PERKS = [
+  /* ---------- WOJSKO ---------- */
+  [
+   [P('Ostre głownie','+12% obrażeń jednostek', function(t){ t.uDmg *= 1.12; }),
+    P('Kolczugi','+15% życia jednostek',        function(t){ t.uHp  *= 1.15; }),
+    P('Lekki marsz','+12% prędkości marszu',    function(t){ t.uSpd *= 1.12; })],
+   [P('Tarcze piechoty','Piechur +35% życia',   function(t){ t.perU[0].h *= 1.35; }),
+    P('Długie łuki','Łucznik +25% zasięgu',     function(t){ t.perU[1].r *= 1.25; }),
+    P('Szkoła włóczni','Włócznik +40% premii',  function(t){ t.spearBonus *= 1.4; })],
+   [P('Werbownicy','Jednostki o 14% tańsze',    function(t){ t.uCost *= 0.86; }),
+    P('Zaprawa','+15% obrażeń jednostek',       function(t){ t.uDmg *= 1.15; }),
+    P('Felczerzy','Jednostki leczą 4 hp/s',     function(t){ t.uRegen += 4; })],
+   [P('Stajnie','Jeździec +25% prędkości i +15% życia',
+                                                function(t){ t.perU[3].s *= 1.25; t.perU[3].h *= 1.15; }),
+    P('Warsztat oblężniczy','Taran +35% życia', function(t){ t.perU[4].h *= 1.35; }),
+    P('Szybki ostrzał','Łucznik strzela 30% szybciej', function(t){ t.perU[1].a *= 0.7; })],
+   [P('Hartowanie','+18% życia jednostek',      function(t){ t.uHp *= 1.18; }),
+    P('Furia','+18% obrażeń jednostek',         function(t){ t.uDmg *= 1.18; }),
+    P('Pochód','+15% prędkości marszu',         function(t){ t.uSpd *= 1.15; })],
+   [P('Szarża','Pierwszy cios jednostki +60%',  function(t){ t.firstHit = 1.6; }),
+    P('Burzyciele','+40% obrażeń w zamek',      function(t){ t.uCastle *= 1.4; }),
+    P('Futra','Spowolnienie słabsze o 60%',     function(t){ t.slowRes = 0.6; })],
+   [P('Elita','+30% obrażeń jednostek',         function(t){ t.uDmg *= 1.3; }),
+    P('Weterani','+30% życia jednostek',        function(t){ t.uHp *= 1.3; }),
+    P('Pobór','Jednostki o 22% tańsze',         function(t){ t.uCost *= 0.78; })]
+  ],
+  /* ---------- WIEŻE ---------- */
+  [
+   [P('Celowniki','+12% obrażeń wież',          function(t){ t.tDmg *= 1.12; }),
+    P('Platformy','+10% zasięgu wież',          function(t){ t.tRng *= 1.10; }),
+    P('Tanie budowy','Wieże o 15% tańsze',      function(t){ t.tCost *= 0.85; })],
+   [P('Wprawni łucznicy','Łucznia o 30% szybsza', function(t){ t.perT[0].a *= 0.7; }),
+    P('Ciężkie bełty','Balista +25% obrażeń',   function(t){ t.perT[1].d *= 1.25; }),
+    P('Smoła','Ogień +35% obszaru',             function(t){ t.perT[2].sp *= 1.35; })],
+   [P('Olej','+15% obrażeń wież',               function(t){ t.tDmg *= 1.15; }),
+    P('Lunety','+12% zasięgu wież',             function(t){ t.tRng *= 1.12; }),
+    P('Rozbiórka','Sprzedaż zwraca 90%',        function(t){ t.tSell = 0.9; })],
+   [P('Siarczysty mróz','Mróz spowalnia o 18pp mocniej', function(t){ t.frost += 0.18; }),
+    P('Przeciwpancerne','Wieże ignorują pancerz taranu', function(t){ t.ramPierce = 1; }),
+    P('Mechanizmy','Wieże strzelają 18% szybciej', function(t){ t.tRate *= 0.82; })],
+   [P('Kuźnia oblężnicza','+18% obrażeń wież', function(t){ t.tDmg *= 1.18; }),
+    P('Wieże strażnicze','+15% zasięgu wież',   function(t){ t.tRng *= 1.15; }),
+    P('Tanie ulepszenia','Ulepszenia wież o 30% tańsze', function(t){ t.tUpCost *= 0.7; })],
+   [P('Salwa','Co 4. strzał wieży jest podwójny', function(t){ t.volley = 1; }),
+    P('Odłamki','Każda wieża rani obszarowo',   function(t){ t.shrapnel = 1; }),
+    P('Rytm','Wieże strzelają 22% szybciej',    function(t){ t.tRate *= 0.78; })],
+   [P('Mistrzowie','+35% obrażeń wież',         function(t){ t.tDmg *= 1.35; }),
+    P('Dalekosiężne','+25% zasięgu wież',       function(t){ t.tRng *= 1.25; }),
+    P('Czwarty poziom','Wieże można ulepszyć do 4', function(t){ t.towerLv = 4; })]
+  ],
+  /* ---------- ZAMEK ---------- */
+  [
+   [P('Targowisko','+4 zł/s',                   function(t){ t.income += 4; }),
+    P('Mury','+700 życia zamku',                function(t){ t.castleHp += 700; }),
+    P('Łupy','+30% złota za zabicia',           function(t){ t.bounty *= 1.3; })],
+   [P('Cła','+6 zł/s',                          function(t){ t.income += 6; }),
+    P('Fosa','+900 życia zamku',                function(t){ t.castleHp += 900; }),
+    P('Wieżyczka zamkowa','Zamek sam ostrzeliwuje wrogów', function(t){ t.castleGun += 1; })],
+   [P('Kopalnia','+8 zł/s',                     function(t){ t.income += 8; }),
+    P('Bastiony','+1100 życia zamku',           function(t){ t.castleHp += 1100; }),
+    P('Łupy II','+40% złota za zabicia',        function(t){ t.bounty *= 1.4; })],
+   [P('Mennica','+10 zł/s',                     function(t){ t.income += 10; }),
+    P('Odbudowa','Zamek leczy 7 hp/s',          function(t){ t.castleRegen += 7; }),
+    P('Zbrojownia','Wieże przy zamku +30% obrażeń', function(t){ t.homeBoost = 1.3; })],
+   [P('Szlaki handlowe','+13 zł/s',             function(t){ t.income += 13; }),
+    P('Cytadela','+1500 życia zamku',           function(t){ t.castleHp += 1500; }),
+    P('Druga wieżyczka','Zamek strzela dwa razy', function(t){ t.castleGun += 1; })],
+   [P('Skarbiec','+16 zł/s',                    function(t){ t.income += 16; }),
+    P('Granit','+2000 życia zamku',             function(t){ t.castleHp += 2000; }),
+    P('Odbudowa II','Zamek leczy 14 hp/s',      function(t){ t.castleRegen += 14; })],
+   [P('Imperium','+24 zł/s',                    function(t){ t.income += 24; }),
+    P('Twierdza','+2800 życia zamku',           function(t){ t.castleHp += 2800; }),
+    P('Ciężka wieżyczka','Wieżyczki zamku biją dwukrotnie mocniej', function(t){ t.castleGunDmg *= 2; })]
+  ]
+];
+
+function baseStats(){
+  var perU = [], perT = [], i;
+  for (i=0;i<5;i++) perU.push({ d:1, h:1, s:1, r:1, a:1 });
+  for (i=0;i<4;i++) perT.push({ d:1, r:1, a:1, sp:1 });
+  return { uDmg:1, uHp:1, uSpd:1, uCost:1, uRegen:0, uCastle:1,
+           firstHit:1, slowRes:0, spearBonus:1, perU:perU,
+           tDmg:1, tRng:1, tRate:1, tCost:1, tUpCost:1, tSell:0.5, perT:perT,
+           frost:0, ramPierce:0, volley:0, shrapnel:0, towerLv:3, homeBoost:1,
+           income:0, castleHp:0, castleRegen:0, bounty:1, castleGun:0, castleGunDmg:1 };
+}
+function recalc(p){
+  var st = baseStats();
+  for (var tr=0; tr<3; tr++){
+    for (var lv=0; lv<7; lv++){
+      var pick = p.picks[tr][lv];
+      if (pick >= 0) PERKS[tr][lv][pick].f(st);
+    }
+  }
+  p.st = st;
+}
+function unitCostFor(p, type){ return Math.max(5, Math.round(UNITS[type].cost * p.st.uCost)); }
+function incomeOf(p){ return BASE_INCOME + p.st.income; }
+function levelCost(p, tr){
+  var lv = 0;
+  while (lv < 7 && p.picks[tr][lv] >= 0) lv++;
+  return lv >= 7 ? -1 : LV_COST[lv];
+}
+function nextLevel(p, tr){
+  var lv = 0;
+  while (lv < 7 && p.picks[tr][lv] >= 0) lv++;
+  return lv;
+}
+
+var CASTLE_HP = 4000;
+var START_GOLD = 170;
+var BASE_INCOME = 6;
 var upCost  = function(t, lv){ return Math.round(TOWERS[t].cost * (0.7 + lv * 0.35)); };
 
 var cv = document.getElementById('cv');
@@ -120,16 +212,49 @@ var myIndex = 0;
 var G = null;
 
 /* ====================== POLA POD WIEŻE ====================== */
+function distToPath(x, y){
+  var best = 1e9;
+  for (var i=0;i<PATH.length;i+=2){
+    var dx = PATH[i][0] - x, dy = PATH[i][1] - y;
+    var d = dx*dx + dy*dy;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
 function buildSlots(){
   /* pola rozstawione wzdłuż trasy, naprzemiennie po obu jej stronach */
-  var fr = [0.11, 0.21, 0.31, 0.41, 0.59, 0.69, 0.79, 0.89];
-  var sideOff = [-80, 80, -80, 80, 80, -80, 80, -80];
-  var out = [];
-  for (var i=0;i<fr.length;i++){
-    var p = pathXY(PATH_LEN * fr[i], sideOff[i]);
-    out.push({ id:i, side: fr[i] < 0.5 ? 0 : 1,
-               x: Math.max(40, Math.min(FW-40, p.x)),
-               y: Math.max(40, Math.min(FH-40, p.y)) });
+  var out = [], i, id = 0;
+  /* po 10 pól na stronę, naprzemiennie po obu bokach drogi */
+  for (i=0;i<20;i++){
+    var half = i < 10 ? 0 : 1;
+    var k = i % 10;
+    var fr = half === 0 ? (0.045 + k * 0.0455) : (0.545 + k * 0.0455);
+    var sgn = (i % 2 === 0) ? -1 : 1;
+    var x = 0, y = 0, okPos = false;
+    /* odsuwaj od drogi aż wyjdzie poza pobocze i nie dotknie innego pola */
+    for (var tryOff = 84; tryOff <= 150 && !okPos; tryOff += 11){
+      for (var flip = 0; flip < 2 && !okPos; flip++){
+        var dirS = flip ? -sgn : sgn;
+        var pp = pathXY(PATH_LEN * fr, dirS * tryOff);
+        var cx = Math.max(34, Math.min(FW-34, pp.x));
+        var cy = Math.max(34, Math.min(FH-34, pp.y));
+        if (distToPath(cx, cy) < 78) continue;
+        var clash = false;
+        for (var o2=0;o2<out.length;o2++)
+          if (Math.hypot(out[o2].x - cx, out[o2].y - cy) < 58){ clash = true; break; }
+        if (clash) continue;
+        x = cx; y = cy; okPos = true;
+      }
+    }
+    if (!okPos){
+      var fb = pathXY(PATH_LEN * fr, sgn * 150);
+      x = Math.max(34, Math.min(FW-34, fb.x));
+      y = Math.max(34, Math.min(FH-34, fb.y));
+    }
+    /* nie stawiaj pola na zamku */
+    if (x < CASTLE.lx + CASTLE.w + 26 && y > CASTLE.y - 20 && y < CASTLE.y + CASTLE.h + 20) x = CASTLE.lx + CASTLE.w + 30;
+    if (x > CASTLE.rx - 26 && y > CASTLE.y - 20 && y < CASTLE.y + CASTLE.h + 20) x = CASTLE.rx - 30;
+    out.push({ id:id++, side:half, x:x, y:y });
   }
   return out;
 }
@@ -137,14 +262,17 @@ var SLOTS = buildSlots();
 
 /* ====================== STAN ====================== */
 function mkPlayer(i){
-  return { i:i, team:i % 2, gold:START_GOLD, inc:0, tech:[0,0,0,0] };
+  var pk = [[-1,-1,-1,-1,-1,-1,-1], [-1,-1,-1,-1,-1,-1,-1], [-1,-1,-1,-1,-1,-1,-1]];
+  var p = { i:i, team:i % 2, gold:START_GOLD, picks:pk, st:null };
+  recalc(p);
+  return p;
 }
 function newGame(players){
   return {
     t:0, over:false, winner:-1,
     p:[mkPlayer(0), mkPlayer(1), mkPlayer(2), mkPlayer(3)],
     players: players || 2,
-    hp:[CASTLE_HP, CASTLE_HP],
+    hp:[CASTLE_HP, CASTLE_HP], hpMax:[CASTLE_HP, CASTLE_HP], cgCd:[0,0],
     u:[], proj:[], fx:[], dmgN:[], towers:{},
     nextId:1, aiCd:2, aiTowerCd:3, aiTechCd:6
   };
@@ -152,8 +280,8 @@ function newGame(players){
 
 /* ====================== JEDNOSTKI ====================== */
 function spawnUnit(team, type, owner){
-  var d = UNITS[type], p = G.p[owner] || G.p[team];
-  var hp = Math.round(d.hp * hpMulFor(p));
+  var d = UNITS[type], p = G.p[owner] || G.p[team], st = p.st;
+  var hp = Math.round(d.hp * st.uHp * st.perU[type].h);
   var n = G.u.length;
   var s0 = team === 0 ? 0 : PATH_LEN;
   var off = ((n % 5) - 2) * 9;
@@ -161,7 +289,9 @@ function spawnUnit(team, type, owner){
   G.u.push({
     id: G.nextId++, team:team, type:type, owner:owner,
     s: s0, off: off, x: pos.x, y: pos.y, face: team === 0 ? 1 : -1,
-    hp: hp, max: hp, dmgMul: dmgMulFor(p),
+    hp: hp, max: hp, dmgMul: st.uDmg * st.perU[type].d,
+    spdMul: st.uSpd * st.perU[type].s, rngMul: st.perU[type].r, asMul: st.perU[type].a,
+    owStat: owner, fresh: 1,
     cd: Math.random()*0.3, slow:0, hitT:0, walk:Math.random()*10, atk:0
   });
 }
@@ -178,10 +308,16 @@ function nearestTarget(u){
   }
   return best ? { o:best, d:Math.max(0, bd) } : null;
 }
+function statOf(u){ var p = G.p[u.owStat]; return p ? p.st : baseStats(); }
 function dmgOf(u, targetType){
-  var d = UNITS[u.type];
-  var m = (d.bonus >= 0 && targetType === d.bonus) ? d.mul : 1;
-  return d.dmg * m * (u.dmgMul || 1);
+  var d = UNITS[u.type], st = statOf(u);
+  var m = 1;
+  if (d.bonus >= 0 && targetType === d.bonus){
+    m = d.mul;
+    if (u.type === 2) m = 1 + (d.mul - 1) * st.spearBonus;
+  }
+  var first = u.fresh ? st.firstHit : 1;
+  return d.dmg * m * (u.dmgMul || 1) * first;
 }
 
 function stepUnits(dt){
@@ -190,8 +326,8 @@ function stepUnits(dt){
     u = G.u[i];
     if (u.hp <= 0){
       G.fx.push({ k:'die', x:u.x, y:u.y, t:0, life:0.45, team:u.team, type:u.type });
-      var bounty = Math.round(UNITS[u.type].cost * 0.35);
-      for (var q=0;q<4;q++) if (G.p[q].team !== u.team) G.p[q].gold += bounty / 2;
+      var base = UNITS[u.type].cost * 0.22;
+      for (var q=0;q<4;q++) if (G.p[q].team !== u.team) G.p[q].gold += base * G.p[q].st.bounty / 2;
       G.u.splice(i, 1);
       continue;
     }
@@ -200,28 +336,32 @@ function stepUnits(dt){
     if (u.atk > 0) u.atk -= dt;
     u.cd -= dt;
 
-    var d = UNITS[u.type], dir = dirOf(u.team);
+    var d = UNITS[u.type], dir = dirOf(u.team), st = statOf(u);
+    if (st.uRegen && u.hp < u.max) u.hp = Math.min(u.max, u.hp + st.uRegen * dt);
+    var rng = d.rng * (u.rngMul || 1);
     var tgt = nearestTarget(u);
     var distCastle = u.team === 0 ? (PATH_LEN - u.s) : u.s;
 
-    if (tgt && tgt.d <= d.rng){
+    if (tgt && tgt.d <= rng){
       if (u.cd <= 0){
-        u.cd = d.as; u.atk = 0.22;
+        u.cd = d.as * (u.asMul || 1); u.atk = 0.22;
         var dm = dmgOf(u, tgt.o.type);
+        u.fresh = 0;
         if (d.rng > 60) shootArrow(u, tgt.o, dm);
         else { tgt.o.hp -= dm; tgt.o.hitT = 0.14; hitSpark(tgt.o.x, tgt.o.y); dmgNum(tgt.o.x, tgt.o.y, dm); }
       }
     } else if (distCastle <= 6){
       if (u.cd <= 0){
-        u.cd = d.as; u.atk = 0.3;
+        u.cd = d.as * (u.asMul || 1); u.atk = 0.3; u.fresh = 0;
         var side = 1 - u.team;
-        var cd2 = d.dmg * d.cas * (u.dmgMul || 1);
+        var cd2 = d.dmg * d.cas * (u.dmgMul || 1) * st.uCastle;
         G.hp[side] -= cd2;
         G.fx.push({ k:'spark', x:u.x + dir*14, y:u.y - 6, t:0, life:0.3, col:'#ffb45a' });
         if (G.hp[side] <= 0 && !G.over){ G.hp[side] = 0; G.over = true; G.winner = u.team; }
       }
     } else {
-      var sp = d.sp * (u.slow > 0 ? 0.55 : 1);
+      var slowF = u.slow > 0 ? (0.55 + (1 - 0.55) * st.slowRes) : 1;
+      var sp = d.sp * (u.spdMul || 1) * slowF;
       u.s += dir * sp * dt;
       if (u.s < 0) u.s = 0;
       if (u.s > PATH_LEN) u.s = PATH_LEN;
@@ -277,12 +417,17 @@ function stepProjectiles(dt){
 }
 
 /* ====================== WIEŻE ====================== */
+function nearCastle(slot, side){
+  var cx = side === 0 ? CASTLE.lx + CASTLE.w : CASTLE.rx;
+  return Math.hypot(slot.x - cx, slot.y - (CASTLE.y + CASTLE.h/2)) < 300;
+}
 function stepTowers(dt){
   for (var k in G.towers){
     var tw = G.towers[k], d = TOWERS[tw.t], s = SLOTS[tw.slot];
-    var own = G.p[tw.owner] || G.p[tw.side];
-    var rng = d.rng * (1 + (tw.lv-1) * 0.12) * rangeMulFor(own);
-    var dmg = d.dmg * (1 + (tw.lv-1) * 0.75);
+    var own = G.p[tw.owner] || G.p[tw.side], st = own.st;
+    var home = nearCastle(s, tw.side) ? st.homeBoost : 1;
+    var rng = d.rng * (1 + (tw.lv-1) * 0.12) * st.tRng * st.perT[tw.t].r;
+    var dmg = d.dmg * (1 + (tw.lv-1) * 0.75) * st.tDmg * st.perT[tw.t].d * home;
     if (tw.flash > 0) tw.flash -= dt;
     tw.cd -= dt;
     if (tw.cd > 0) continue;
@@ -294,10 +439,15 @@ function stepTowers(dt){
       if (dist <= rng && dist < bd){ bd = dist; best = u; }
     }
     if (!best) continue;
-    tw.cd = d.as; tw.flash = 0.16;
-    var dm = dmg * (best.type === 4 ? 0.5 : 1);
+    tw.cd = d.as * st.tRate * st.perT[tw.t].a; tw.flash = 0.16;
+    tw.shots = (tw.shots || 0) + 1;
+    var dm = dmg * ((best.type === 4 && !st.ramPierce) ? 0.5 : 1);
+    if (st.volley && tw.shots % 4 === 0) dm *= 2;
+    var spl = d.splash * st.perT[tw.t].sp;
+    if (!spl && st.shrapnel) spl = 30;
+    var slowV = d.slow ? Math.min(0.85, d.slow + st.frost) : 0;
     G.proj.push({ k:['bolt','spear','fire','ice'][tw.t], x:s.x, y:s.y - 20, tx:best,
-                  dmg:dm, team:tw.side, sp:520, splash:d.splash, slow:d.slow, col:d.col, ang:0 });
+                  dmg:dm, team:tw.side, sp:520, splash:spl, slow:slowV, col:d.col, ang:0 });
   }
 }
 
@@ -307,7 +457,6 @@ function cmdUnit(pi, type){
   if (G.over) return;
   var p = G.p[pi], d = UNITS[type];
   if (!d) return;
-  if (p.tech[0] < d.tech) return;                 /* zablokowane w koszarach */
   var c = unitCostFor(p, type);
   if (!canAfford(pi, c)) return;
   p.gold -= c;
@@ -317,16 +466,16 @@ function cmdTower(pi, slotId, type){
   if (G.over) return;
   var p = G.p[pi], s = SLOTS[slotId], d = TOWERS[type];
   if (!s || !d || s.side !== p.team || G.towers[slotId]) return;
-  if (p.tech[2] < d.tech) return;                 /* zablokowane w warsztacie */
-  if (!canAfford(pi, d.cost)) return;
-  p.gold -= d.cost;
+  var tc = Math.round(d.cost * p.st.tCost);
+  if (!canAfford(pi, tc)) return;
+  p.gold -= tc;
   G.towers[slotId] = { slot:slotId, t:type, lv:1, cd:0, side:p.team, owner:pi, flash:0 };
 }
 function cmdUpgrade(pi, slotId){
   if (G.over) return;
   var p = G.p[pi], tw = G.towers[slotId];
-  if (!tw || tw.side !== p.team || tw.lv >= TOWER_LV) return;
-  var c = upCost(tw.t, tw.lv);
+  if (!tw || tw.side !== p.team || tw.lv >= p.st.towerLv) return;
+  var c = Math.round(upCost(tw.t, tw.lv) * p.st.tUpCost);
   if (!canAfford(pi, c)) return;
   p.gold -= c; tw.lv++;
 }
@@ -334,24 +483,20 @@ function cmdSell(pi, slotId){
   if (G.over) return;
   var p = G.p[pi], tw = G.towers[slotId];
   if (!tw || tw.side !== p.team) return;
-  p.gold += Math.round(TOWERS[tw.t].cost * 0.5 * tw.lv);
+  p.gold += Math.round(TOWERS[tw.t].cost * p.st.tSell * tw.lv);
   delete G.towers[slotId];
 }
-function cmdIncome(pi){
+function cmdPerk(pi, tr, opt){
   if (G.over) return;
   var p = G.p[pi];
-  if (p.inc >= INC_MAX) return;
-  var c = incCost(p.inc);
+  if (tr < 0 || tr > 2 || opt < 0 || opt > 2) return;
+  var lv = nextLevel(p, tr);
+  if (lv >= 7) return;
+  var c = LV_COST[lv];
   if (!canAfford(pi, c)) return;
-  p.gold -= c; p.inc++;
-}
-function cmdTech(pi, branch){
-  if (G.over) return;
-  var p = G.p[pi], b = TECH[branch];
-  if (!b || p.tech[branch] >= 3) return;
-  var c = b.cost[p.tech[branch]];
-  if (!canAfford(pi, c)) return;
-  p.gold -= c; p.tech[branch]++;
+  p.gold -= c;
+  p.picks[tr][lv] = opt;
+  recalc(p);
   G.fx.push({ k:'tech', x:0, y:0, t:0, life:0.6, team:p.team });
 }
 function applyCmd(pi, c){
@@ -359,8 +504,7 @@ function applyCmd(pi, c){
   else if (c.k === 't') cmdTower(pi, c.slot, c.type);
   else if (c.k === 'g') cmdUpgrade(pi, c.slot);
   else if (c.k === 's') cmdSell(pi, c.slot);
-  else if (c.k === 'i') cmdIncome(pi);
-  else if (c.k === 'h') cmdTech(pi, c.b);
+  else if (c.k === 'h') cmdPerk(pi, c.tr, c.opt);
 }
 
 /* ====================== KOMPUTER ====================== */
@@ -370,48 +514,51 @@ function aiTurn(dt){
 
   var mineN = 0, k;
   for (k in G.towers) if (G.towers[k].side === 1) mineN++;
-  var wantTowers = G.t < 40 ? 2 : (G.t < 100 ? 3 : 4);
+  var wantTowers = G.t < 50 ? 3 : (G.t < 120 ? 6 : (G.t < 220 ? 8 : 10));
 
-  /* drzewko: najpierw targ i koszary, potem reszta */
+  /* drzewka: najpierw ekonomia zamku, potem wieże, na końcu wojsko */
   if (G.aiTechCd <= 0){
-    var order = G.t < 70 ? [3, 0, 2, 1] : [0, 1, 2, 3];
+    var order = G.t < 120 ? [2, 1, 0] : [1, 0, 2];
     for (var oi=0; oi<order.length; oi++){
-      var br = order[oi];
-      if (ai.tech[br] >= 3) continue;
-      var c = TECH[br].cost[ai.tech[br]];
-      if (ai.gold >= c + 140){ cmdTech(1, br); G.aiTechCd = 7 + Math.random()*5; return; }
+      var tr = order[oi], lv = nextLevel(ai, tr);
+      if (lv >= 7) continue;
+      var c = LV_COST[lv];
+      if (ai.gold >= c + 120){
+        /* AI woli: zamek-dochód, wieże-obrażenia, wojsko-życie */
+        var opt = tr === 2 ? (lv < 4 ? 0 : (Math.random() < 0.5 ? 0 : 1)) : (Math.random() < 0.6 ? 0 : 1);
+        cmdPerk(1, tr, opt);
+        G.aiTechCd = 6 + Math.random() * 5;
+        return;
+      }
     }
     G.aiTechCd = 3;
   }
-  if (ai.inc < 4 && ai.gold >= incCost(ai.inc) + 160 && G.t < 150){ cmdIncome(1); return; }
 
   if (G.aiTowerCd <= 0){
     var mine = [];
     for (k in G.towers) if (G.towers[k].side === 1) mine.push(G.towers[k]);
-    if (mine.length >= wantTowers && Math.random() < 0.75){
+    if (mine.length >= wantTowers && Math.random() < 0.7){
       cmdUpgrade(1, mine[(Math.random()*mine.length)|0].slot);
     } else {
-      var free = SLOTS.filter(function(s){ return s.side === 1 && !G.towers[s.id]; });
+      var free = SLOTS.filter(function(sl){ return sl.side === 1 && !G.towers[sl.id]; });
       if (free.length){
-        var s = free[(Math.random()*free.length)|0];
-        var allowed = TOWERS.filter(function(t){ return ai.tech[2] >= t.tech; });
-        var want = allowed[(Math.random()*allowed.length)|0];
-        cmdTower(1, s.id, want.id);
+        var sl2 = free[(Math.random()*free.length)|0];
+        var want = G.t < 60 ? 0 : [0,0,1,2,3][(Math.random()*5)|0];
+        cmdTower(1, sl2.id, want);
       }
     }
-    G.aiTowerCd = (mineN < wantTowers) ? (ai.gold < 90 ? 1.2 : 2.5) : (6 + Math.random() * 5);
+    G.aiTowerCd = (mineN < wantTowers) ? (ai.gold < 120 ? 1.5 : 3) : (7 + Math.random() * 5);
   }
-  var reserve = (mineN < wantTowers) ? 230 : 0;
+  var reserve = (mineN < wantTowers) ? 260 : 0;
   if (G.aiCd <= 0 && ai.gold > reserve){
-    G.aiCd = 1.4 + Math.random() * 1.6;
+    G.aiCd = 1.8 + Math.random() * 2.2;
     var cnt = [0,0,0,0,0], i;
     for (i=0;i<G.u.length;i++) if (G.u[i].team === 0) cnt[G.u[i].type]++;
-    var want2 = 0;
-    if ((cnt[3] >= 2 || cnt[4] >= 1) && ai.tech[0] >= 1) want2 = 2;
-    else if (cnt[1] >= 3 && ai.tech[0] >= 2) want2 = 3;
+    var want2;
+    if (cnt[3] >= 2 || cnt[4] >= 1) want2 = 2;
+    else if (cnt[1] >= 3) want2 = 3;
     else want2 = [0,0,1,1,2,3][(Math.random()*6)|0];
-    if (G.t > 110 && ai.gold > 700 && ai.tech[0] >= 3 && Math.random() < 0.35) want2 = 4;
-    while (want2 > 0 && ai.tech[0] < UNITS[want2].tech) want2--;
+    if (G.t > 150 && ai.gold > 800 && Math.random() < 0.35) want2 = 4;
     cmdUnit(1, want2);
   }
 }
@@ -420,9 +567,42 @@ function aiTurn(dt){
 function step(dt){
   if (G.over){ G.t += dt; stepProjectiles(dt); stepFx(dt); return; }
   G.t += dt;
-  for (var i=0;i<4;i++){
+  var i, t2;
+  for (i=0;i<4;i++){
     var p = G.p[i];
     if (i < G.players || (MODE === 'ai' && i === 1)) p.gold += incomeOf(p) * dt;
+  }
+  /* życie zamku rośnie wraz z ulepszeniami */
+  for (t2=0; t2<2; t2++){
+    var want = CASTLE_HP, reg = 0, gun = 0, gunD = 1;
+    for (i=0;i<4;i++){
+      var q = G.p[i];
+      if (q.team !== t2) continue;
+      if (!(i < G.players || (MODE === 'ai' && i === 1))) continue;
+      want += q.st.castleHp; reg += q.st.castleRegen;
+      gun += q.st.castleGun; gunD = Math.max(gunD, q.st.castleGunDmg);
+    }
+    if (want > G.hpMax[t2]){ G.hp[t2] += want - G.hpMax[t2]; G.hpMax[t2] = want; }
+    if (reg > 0 && G.hp[t2] > 0) G.hp[t2] = Math.min(G.hpMax[t2], G.hp[t2] + reg * dt);
+    if (gun > 0){
+      G.cgCd[t2] -= dt;
+      if (G.cgCd[t2] <= 0){
+        G.cgCd[t2] = 1.3;
+        var cx2 = t2 === 0 ? CASTLE.lx + CASTLE.w : CASTLE.rx;
+        var cy2 = CASTLE.y + CASTLE.h/2, best2 = null, bd2 = 300;
+        for (i=0;i<G.u.length;i++){
+          var en = G.u[i];
+          if (en.team === t2 || en.hp <= 0) continue;
+          var dd2 = Math.hypot(en.x - cx2, en.y - cy2);
+          if (dd2 < bd2){ bd2 = dd2; best2 = en; }
+        }
+        if (best2){
+          for (var gi=0; gi<gun; gi++)
+            G.proj.push({ k:'bolt', x:cx2, y:cy2 - 40 + gi*26, tx:best2, dmg:34 * gunD,
+                          team:t2, sp:560, splash:0, slow:0, col:'#e8dcc0', ang:0 });
+        }
+      }
+    }
   }
   stepUnits(dt);
   stepTowers(dt);
@@ -453,8 +633,8 @@ function sendAll(o){
 function packState(){
   var o = { t:'s', hp:[R(G.hp[0]), R(G.hp[1])], over:G.over, win:G.winner,
             tm:+G.t.toFixed(1), players:G.players,
-            g:[], inc:[], th:[], u:[], pr:[], tw:[], fx:[], dn:[] };
-  for (var i=0;i<4;i++){ o.g.push(R(G.p[i].gold)); o.inc.push(G.p[i].inc); o.th.push(G.p[i].tech.slice()); }
+            g:[], pk:[], hpM:[G.hpMax[0], G.hpMax[1]], u:[], pr:[], tw:[], fx:[], dn:[] };
+  for (var i=0;i<4;i++){ o.g.push(R(G.p[i].gold)); o.pk.push(JSON.stringify(G.p[i].picks)); }
   for (i=0;i<G.u.length;i++){
     var u = G.u[i];
     o.u.push([R(u.x), R(u.y), u.team, u.type, R(u.hp), u.max, R(u.walk),
@@ -478,7 +658,12 @@ function packState(){
 function applyState(s){
   if (!G) G = newGame(s.players);
   G.hp = s.hp; G.over = s.over; G.winner = s.win; G.t = s.tm; G.players = s.players;
-  for (var i=0;i<4;i++){ G.p[i].gold = s.g[i]; G.p[i].inc = s.inc[i]; G.p[i].tech = s.th[i]; }
+  if (s.hpM) G.hpMax = s.hpM;
+  for (var i=0;i<4;i++){
+    G.p[i].gold = s.g[i];
+    var np = JSON.parse(s.pk[i]);
+    if (JSON.stringify(G.p[i].picks) !== s.pk[i]){ G.p[i].picks = np; recalc(G.p[i]); }
+  }
   G.u = s.u.map(function(a){
     return { x:a[0], y:a[1], team:a[2], type:a[3], hp:a[4], max:a[5], walk:a[6],
              slow:a[7]?1:0, hitT:a[8]?1:0, atk:a[9]?1:0, face:a[10] };
@@ -526,7 +711,7 @@ cv.addEventListener('mousedown', function(ev){
   var p = canvasPoint(ev);
   if (sel.techOpen){
     var node = techNodeAt(p.x, p.y);
-    if (node) order({ k:'h', b:node.b });
+    if (node) order({ k:'h', tr:node.tr, opt:node.opt });
     else if (!insideTechPanel(p.x, p.y)) sel.techOpen = false;
     return;
   }
@@ -560,8 +745,7 @@ function uiButtons(){
   var out = [], i;
   for (i=0;i<UNITS.length;i++) out.push({ kind:'u', i:i, x:BAR.unitX + i*106, y:BAR.cardY, w:BAR.cardW, h:BAR.cardH });
   for (i=0;i<TOWERS.length;i++) out.push({ kind:'t', i:i, x:BAR.towX + i*106, y:BAR.cardY, w:BAR.cardW, h:BAR.cardH });
-  out.push({ kind:'inc',  x:30, y:FH+82, w:230, h:46 });
-  out.push({ kind:'tech', x:30, y:FH+136, w:230, h:46 });
+  out.push({ kind:'tech', x:30, y:FH+74, w:234, h:52 });
   return out;
 }
 var BTN = uiButtons();
@@ -577,26 +761,28 @@ function uiClick(x, y, shift){
   if (!b) return;
   if (b.kind === 'u') order({ k:'u', type:b.i });
   else if (b.kind === 't') sel.tower = sel.tower === b.i ? -1 : b.i;
-  else if (b.kind === 'inc') order({ k:'i' });
   else if (b.kind === 'tech') sel.techOpen = !sel.techOpen;
 }
 
 /* panel drzewka */
-var TP = { x:160, y:48, w:960, h:450 };
+var TP = { x:58, y:30, w:1164, h:500 };
+var TPTAB = 0;
 function insideTechPanel(x, y){ return x >= TP.x && x <= TP.x+TP.w && y >= TP.y && y <= TP.y+TP.h; }
-function techNodeRect(b, lv){
-  var colW = TP.w / 4;
-  return { x: TP.x + b*colW + 26, y: TP.y + 112 + lv*104, w: colW - 52, h: 88 };
+function tabRect(i){ return { x: TP.x + 24 + i*190, y: TP.y + 46, w: 180, h: 38 }; }
+function optRect(lv, opt){
+  return { x: TP.x + 108 + opt*348, y: TP.y + 100 + lv*54, w: 336, h: 48 };
 }
 function techNodeAt(x, y){
-  for (var b=0;b<4;b++){
-    for (var lv=0; lv<3; lv++){
-      var r = techNodeRect(b, lv);
-      if (x >= r.x && x <= r.x+r.w && y >= r.y && y <= r.y+r.h){
-        if (G.p[myIndex].tech[b] === lv) return { b:b, lv:lv };
-        return null;
-      }
-    }
+  var i;
+  for (i=0;i<3;i++){
+    var t = tabRect(i);
+    if (x >= t.x && x <= t.x+t.w && y >= t.y && y <= t.y+t.h){ TPTAB = i; return null; }
+  }
+  var me = G.p[myIndex], lv = nextLevel(me, TPTAB);
+  if (lv >= 7) return null;
+  for (var o=0;o<3;o++){
+    var r = optRect(lv, o);
+    if (x >= r.x && x <= r.x+r.w && y >= r.y && y <= r.y+r.h) return { tr:TPTAB, opt:o };
   }
   return null;
 }
@@ -693,16 +879,7 @@ function shadow(x, y, w, h){
 
 /* ====================== TEREN ====================== */
 var DECOR = null;
-/* przybliżona odległość punktu od trasy */
-function distToPath(x, y){
-  var best = 1e9;
-  for (var i=0;i<PATH.length;i+=2){
-    var dx = PATH[i][0] - x, dy = PATH[i][1] - y;
-    var d = dx*dx + dy*dy;
-    if (d < best) best = d;
-  }
-  return Math.sqrt(best);
-}
+
 function makeDecor(){
   var out = [], i;
   for (i=0;i<90;i++){
@@ -800,7 +977,7 @@ function drawTerrain(){
 /* ====================== ZAMEK ====================== */
 function drawCastle(team){
   var x = team === 0 ? CASTLE.lx : CASTLE.rx, y = CASTLE.y, w = CASTLE.w, h = CASTLE.h;
-  var T = TEAM[team], frac = Math.max(0, G.hp[team] / CASTLE_HP);
+  var T = TEAM[team], frac = Math.max(0, G.hp[team] / (G.hpMax ? G.hpMax[team] : CASTLE_HP));
   shadow(x + w/2, y + h + 6, w*0.62, 12);
 
   /* baszty boczne */
@@ -1239,7 +1416,7 @@ function iconTower(type, x, y, s){
 }
 function iconTech(branch, x, y, s){
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  var c = TECH[branch].col;
+  var c = ['#e0b45a','#e2795a','#7fc7e8','#8fd4a0'][branch] || '#e0b45a';
   if (branch === 0){                                  /* koszary */
     ctx.fillStyle = WOOD_D; ctx.fillRect(-12, -6, 24, 14);
     ctx.fillStyle = WOOD; ctx.fillRect(-10, -4, 20, 11);
@@ -1309,37 +1486,32 @@ function drawBar(){
   for (i=0;i<BTN.length;i++){
     b = BTN[i];
     if (b.kind === 'u'){
-      var d = UNITS[b.i], lock = me.tech[0] < d.tech;
+      var d = UNITS[b.i];
       var c = unitCostFor(me, b.i);
-      card(b, d.name, c, lock, false, me.gold >= c, 'Koszary ' + d.tech);
-      if (!lock) iconUnit(b.i, b.x + b.w/2, b.y + 54, 1.05);
+      card(b, d.name, c, false, false, me.gold >= c, '');
+      iconUnit(b.i, b.x + b.w/2, b.y + 54, 1.05);
       ctx.fillStyle = '#5b667c'; ctx.font = '10px ui-sans-serif, system-ui';
       ctx.textAlign = 'right'; ctx.fillText(d.key, b.x + b.w - 7, b.y + 15); ctx.textAlign = 'left';
     } else if (b.kind === 't'){
-      var td = TOWERS[b.i], lock2 = me.tech[2] < td.tech;
-      card(b, td.name, td.cost, lock2, sel.tower === b.i, me.gold >= td.cost, 'Warsztat ' + td.tech);
-      if (!lock2) iconTower(b.i, b.x + b.w/2, b.y + 56, 1.05);
+      var td = TOWERS[b.i], tc2 = Math.round(td.cost * me.st.tCost);
+      card(b, td.name, tc2, false, sel.tower === b.i, me.gold >= tc2, '');
+      iconTower(b.i, b.x + b.w/2, b.y + 56, 1.05);
       ctx.fillStyle = '#5b667c'; ctx.font = '10px ui-sans-serif, system-ui';
       ctx.textAlign = 'right'; ctx.fillText(td.key, b.x + b.w - 7, b.y + 15); ctx.textAlign = 'left';
-    } else if (b.kind === 'inc'){
-      var full = me.inc >= INC_MAX, cc = incCost(me.inc);
-      rr(b.x, b.y, b.w, b.h, 8, full ? '#1a1f2b' : (me.gold >= cc ? '#28344a' : '#1e2534'));
-      ctx.fillStyle = full ? '#5b667c' : '#cfd6e4'; ctx.font = 'bold 13px ui-sans-serif, system-ui';
-      ctx.fillText(full ? 'Dochód maksymalny' : 'Dochód +' + INC_STEP + '/s', b.x + 12, b.y + 19);
-      ctx.fillStyle = full ? '#4a5466' : '#f0cf7a'; ctx.font = '12px ui-sans-serif, system-ui';
-      ctx.fillText(full ? '—' : cc + ' zł   [I]', b.x + 12, b.y + 36);
-      /* pasek poziomów */
-      for (var q=0;q<INC_MAX;q++){
-        ctx.fillStyle = q < me.inc ? '#f0cf7a' : '#39455c';
-        ctx.fillRect(b.x + 150 + q*9, b.y + 28, 6, 8);
-      }
     } else if (b.kind === 'tech'){
-      rr(b.x, b.y, b.w, b.h, 8, sel.techOpen ? '#3a4a66' : '#28344a');
+      rr(b.x, b.y, b.w, b.h, 9, sel.techOpen ? '#3b4c69' : '#28344a');
       ctx.strokeStyle = '#ffd87a'; ctx.lineWidth = 1.5; ctx.strokeRect(b.x, b.y, b.w, b.h);
       ctx.fillStyle = '#ffd87a'; ctx.font = 'bold 14px ui-sans-serif, system-ui';
-      ctx.fillText('Drzewko ulepszeń', b.x + 12, b.y + 20);
-      ctx.fillStyle = '#9fb0cc'; ctx.font = '11px ui-sans-serif, system-ui';
-      ctx.fillText('[T]   ' + me.tech.join(' / '), b.x + 12, b.y + 36);
+      ctx.fillText('Drzewka ulepszeń   [T]', b.x + 12, b.y + 21);
+      for (var tr3=0; tr3<3; tr3++){
+        var lv3 = nextLevel(me, tr3);
+        ctx.fillStyle = TREES[tr3].col; ctx.font = 'bold 11px ui-sans-serif, system-ui';
+        ctx.fillText(TREES[tr3].name, b.x + 12 + tr3*76, b.y + 40);
+        for (var q3=0;q3<7;q3++){
+          ctx.fillStyle = q3 < lv3 ? TREES[tr3].col : '#39455c';
+          ctx.fillRect(b.x + 12 + tr3*76 + q3*8, b.y + 44, 6, 4);
+        }
+      }
     }
   }
   ctx.fillStyle = '#5b667c'; ctx.font = '11px ui-sans-serif, system-ui';
@@ -1353,60 +1525,79 @@ function drawBar(){
 
 /* ====================== PANEL DRZEWKA ====================== */
 function drawTechPanel(){
-  var me = G.p[myIndex];
-  ctx.fillStyle = 'rgba(6,8,14,.72)'; ctx.fillRect(0, 0, FW, FH);
-  rr(TP.x - 3, TP.y - 3, TP.w + 6, TP.h + 6, 14, '#0a0d15');
-  rr(TP.x, TP.y, TP.w, TP.h, 12, '#161c2a');
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd87a'; ctx.font = 'bold 22px ui-sans-serif, system-ui';
-  ctx.fillText('DRZEWKO ULEPSZEŃ', TP.x + TP.w/2, TP.y + 34);
+  var me = G.p[myIndex], i;
+  ctx.fillStyle = 'rgba(5,7,12,.82)'; ctx.fillRect(0, 0, FW, FH);
+  rr(TP.x - 4, TP.y - 4, TP.w + 8, TP.h + 8, 16, '#080b12');
+  rr(TP.x, TP.y, TP.w, TP.h, 14, '#151b28');
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffd87a'; ctx.font = 'bold 19px ui-sans-serif, system-ui';
+  ctx.fillText('DRZEWKA ULEPSZEŃ', TP.x + 24, TP.y + 32);
+  ctx.textAlign = 'right';
   ctx.fillStyle = '#8591ab'; ctx.font = '12px ui-sans-serif, system-ui';
-  ctx.fillText('każdy poziom wymaga poprzedniego   ·   [T] lub Esc zamyka', TP.x + TP.w/2, TP.y + 54);
+  ctx.fillText('na każdym poziomie wybierasz jedno z trzech   ·   [T] lub Esc zamyka', TP.x + TP.w - 24, TP.y + 32);
+  ctx.textAlign = 'left';
 
-  var colW = TP.w / 4;
-  for (var b=0;b<4;b++){
-    var br = TECH[b], lv = me.tech[b];
-    var cx = TP.x + b*colW + colW/2;
-    iconTech(b, cx - 54, TP.y + 80, 0.9);
-    ctx.fillStyle = br.col; ctx.font = 'bold 16px ui-sans-serif, system-ui';
-    ctx.textAlign = 'left';
-    ctx.fillText(br.name, cx - 34, TP.y + 85);
+  /* zakładki */
+  for (i=0;i<3;i++){
+    var t = tabRect(i), on = TPTAB === i, lvT = nextLevel(me, i);
+    rr(t.x, t.y, t.w, t.h, 9, on ? '#2c3b55' : '#1b2231');
+    if (on){ ctx.strokeStyle = TREES[i].col; ctx.lineWidth = 2; ctx.strokeRect(t.x, t.y, t.w, t.h); }
+    iconTech(TREES[i].icon, t.x + 26, t.y + 27, 0.62);
+    ctx.fillStyle = on ? TREES[i].col : '#8591ab';
+    ctx.font = 'bold 14px ui-sans-serif, system-ui';
+    ctx.fillText(TREES[i].name, t.x + 48, t.y + 19);
     ctx.fillStyle = '#6f7a90'; ctx.font = '11px ui-sans-serif, system-ui';
-    ctx.fillText('poziom ' + lv + ' / 3', cx - 34, TP.y + 99);
+    ctx.fillText('poziom ' + lvT + ' / 7', t.x + 48, t.y + 32);
+  }
+
+  var tr = TPTAB, col = TREES[tr].col, lv = nextLevel(me, tr);
+  var cost = lv < 7 ? LV_COST[lv] : -1;
+
+  for (var row=0; row<7; row++){
+    var state = row < lv ? 'done' : (row === lv ? 'open' : 'locked');
+    /* numer poziomu */
+    var ly = TP.y + 100 + row*54;
+    rr(TP.x + 24, ly, 70, 48, 8, state === 'done' ? '#1f3326' : (state === 'open' ? '#2a3448' : '#171d29'));
     ctx.textAlign = 'center';
+    ctx.fillStyle = state === 'done' ? '#9fe0a0' : (state === 'open' ? col : '#454f61');
+    ctx.font = 'bold 15px ui-sans-serif, system-ui';
+    ctx.fillText(String(row + 1), TP.x + 59, ly + 22);
+    ctx.font = '10px ui-sans-serif, system-ui';
+    ctx.fillStyle = state === 'open' ? '#f0cf7a' : '#4f5a6e';
+    ctx.fillText(state === 'open' ? cost + ' zł' : (state === 'done' ? 'ok' : LV_COST[row] + ' zł'), TP.x + 59, ly + 38);
+    ctx.textAlign = 'left';
 
-    for (var l=0;l<3;l++){
-      var r = techNodeRect(b, l);
-      var bought = lv > l, avail = lv === l, cost = br.cost[l];
-      var afford = me.gold >= cost;
-      /* linia łącząca */
-      if (l > 0){
-        ctx.strokeStyle = bought ? br.col : '#2a3346'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(r.x + r.w/2, r.y - 16); ctx.lineTo(r.x + r.w/2, r.y); ctx.stroke();
+    for (var o=0;o<3;o++){
+      var r = optRect(row, o), pk = PERKS[tr][row][o];
+      var chosen = me.picks[tr][row] === o;
+      var bgc = '#171d29';
+      if (state === 'done') bgc = chosen ? '#1f3a28' : '#141924';
+      else if (state === 'open') bgc = (me.gold >= cost) ? '#28344a' : '#1e2534';
+      rr(r.x, r.y, r.w, r.h, 8, '#0b0f17');
+      rr(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 7, bgc);
+      if (chosen){ ctx.strokeStyle = '#9fe0a0'; ctx.lineWidth = 2; ctx.strokeRect(r.x+1, r.y+1, r.w-2, r.h-2); }
+      else if (state === 'open'){
+        var hovOpt = mouse.y >= r.y && mouse.y <= r.y+r.h && mouse.x >= r.x && mouse.x <= r.x+r.w;
+        ctx.strokeStyle = hovOpt && me.gold >= cost ? '#ffd87a' : 'rgba(255,255,255,.12)';
+        ctx.lineWidth = hovOpt ? 2 : 1;
+        ctx.strokeRect(r.x+1, r.y+1, r.w-2, r.h-2);
       }
-      rr(r.x, r.y, r.w, r.h, 9, '#0c1018');
-      rr(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8,
-         bought ? '#243a2c' : (avail ? (afford ? '#28344a' : '#1e2534') : '#161b26'));
-      if (bought){ ctx.strokeStyle = br.col; ctx.lineWidth = 2; ctx.strokeRect(r.x+1, r.y+1, r.w-2, r.h-2); }
-      if (avail && afford){ ctx.strokeStyle = '#ffd87a'; ctx.lineWidth = 2; ctx.strokeRect(r.x+1, r.y+1, r.w-2, r.h-2); }
-
-      ctx.fillStyle = bought ? '#9fe0a0' : (avail ? '#e8edf7' : '#4f5a6e');
-      ctx.font = 'bold 12px ui-sans-serif, system-ui';
-      ctx.fillText('Poziom ' + (l+1), r.x + r.w/2, r.y + 19);
-      ctx.fillStyle = bought ? '#7fb98a' : (avail ? '#aab6cc' : '#454f61');
+      var tint = state === 'done' ? (chosen ? '#9fe0a0' : '#3d4556')
+               : (state === 'open' ? '#e8edf7' : '#434c5e');
+      ctx.fillStyle = tint; ctx.font = 'bold 12px ui-sans-serif, system-ui';
+      ctx.fillText(pk.n, r.x + 12, r.y + 20);
+      ctx.fillStyle = state === 'open' ? '#9fb0cc' : (chosen ? '#7fb98a' : '#3d4556');
       ctx.font = '11px ui-sans-serif, system-ui';
-      wrapText(br.desc[l], r.x + r.w/2, r.y + 38, r.w - 16, 13);
-      if (bought){
-        ctx.fillStyle = '#9fe0a0'; ctx.font = 'bold 11px ui-sans-serif, system-ui';
-        ctx.fillText('KUPIONE', r.x + r.w/2, r.y + r.h - 9);
-      } else {
-        ctx.fillStyle = avail ? (afford ? '#f0cf7a' : '#6f7a90') : '#3d4556';
-        ctx.font = 'bold 12px ui-sans-serif, system-ui';
-        ctx.fillText(cost + ' zł', r.x + r.w/2, r.y + r.h - 9);
-      }
+      ctx.fillText(pk.d, r.x + 12, r.y + 36);
     }
   }
-  ctx.textAlign = 'left';
+  if (lv >= 7){
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9fe0a0'; ctx.font = 'bold 14px ui-sans-serif, system-ui';
+    ctx.fillText('Drzewko ' + TREES[tr].name + ' rozwinięte do końca', TP.x + TP.w/2, TP.y + TP.h - 14);
+    ctx.textAlign = 'left';
+  }
 }
 function wrapText(txt, cx, y, maxW, lh){
   var words = txt.split(' '), line = '', lines = [];
@@ -1494,6 +1685,7 @@ requestAnimationFrame(loop);
 window.__war = { get G(){ return G; }, set G(v){ G = v; },
                  set MODE(v){ MODE = v; }, get MODE(){ return MODE; },
                  newGame:newGame, applyCmd:applyCmd, step:step, SLOTS:SLOTS,
-                 UNITS:UNITS, TOWERS:TOWERS, TECH:TECH, spawnUnit:spawnUnit,
+                 UNITS:UNITS, TOWERS:TOWERS, TREES:TREES, PERKS:PERKS, LV_COST:LV_COST,
+                 nextLevel:nextLevel, spawnUnit:spawnUnit,
                  sel:sel };
 })();

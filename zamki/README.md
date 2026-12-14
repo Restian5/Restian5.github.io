@@ -1,9 +1,9 @@
 # Dwa Zamki
 
-Bitwa 1v1 i 2v2 w przeglądarce. Jedna długa kręta trasa między dwoma zamkami.
-Kupujesz jednostki — same ruszają drogą na drugą stronę i zderzają się z wojskiem
-przeciwnika gdzieś po drodze. Przy swojej połowie trasy stawiasz wieże.
-Wygrywa ten, kto pierwszy rozwali zamek.
+Bitwa 1v1 i 2v2 w przeglądarce, mocno w stronę tower defense.
+Jedna długa kręta trasa między dwoma zamkami, dwadzieścia pól pod wieże.
+Kupujesz jednostki — same ruszają drogą na drugą stronę i zderzają się
+z wojskiem przeciwnika gdzieś po drodze. Wygrywa ten, kto rozwali zamek.
 
 Gra na żywo: https://restian5.github.io/zamki/
 
@@ -12,23 +12,29 @@ Zasady, grafika i kod własne.
 ## Tryby
 
 - **1v1** — host zakłada grę, drugi gracz wpisuje kod
-- **2v2** — czterech graczy, host czeka aż zbierze się komplet; gracze 1 i 3 grają po lewej, 2 i 4 po prawej
+- **2v2** — czterech graczy; gracze 1 i 3 po lewej, 2 i 4 po prawej, wspólny zamek
 - **Sam przeciw komputerowi**
-
-Każdy gracz ma własne złoto, drużyna ma wspólny zamek.
 
 ## Sterowanie
 
 | Akcja | Klawisz |
 |---|---|
 | Kupno jednostki | 1–5 |
-| Drzewko ulepszeń | T |
 | Wybór wieży | Q W E R, potem klik w pole |
 | Ulepszenie wieży | klik w swoją wieżę |
 | Sprzedaż wieży | Shift lub prawy przycisk na wieży |
-| Ulepszenie dochodu | I |
+| Drzewka ulepszeń | T |
+
+## Mapa
+
+Trasa wije się przez całą planszę czterema zakolami. Wzdłuż niej leży
+**dwadzieścia pól pod wieże, po dziesięć na stronę**, rozstawionych po obu
+bokach drogi tak, by żadne nie leżało na samym szlaku. Jednostki nie atakują
+wież — muszą przejść pod ostrzałem, więc liczy się, gdzie postawisz i co ulepszysz.
 
 ## Jednostki
+
+Wszystkie dostępne od pierwszej sekundy, bez odblokowywania.
 
 | Jednostka | Koszt | Rola |
 |---|---|---|
@@ -40,8 +46,7 @@ Każdy gracz ma własne złoto, drużyna ma wspólny zamek.
 
 ## Wieże
 
-Cztery pola na stronę, rozstawione wzdłuż trasy po obu jej stronach.
-Jednostki nie atakują wież — muszą przejść pod ostrzałem.
+Też wszystkie od startu.
 
 | Wieża | Koszt | Cecha |
 |---|---|---|
@@ -50,42 +55,36 @@ Jednostki nie atakują wież — muszą przejść pod ostrzałem.
 | Ogień | 210 | obrażenia obszarowe |
 | Mróz | 150 | spowalnia o 45% |
 
-Trzy poziomy ulepszeń — każdy podnosi obrażenia i trochę zasięg.
-Balista, ogień i mróz wymagają kolejnych poziomów warsztatu.
+Trzy poziomy ulepszeń, czwarty do odblokowania w drzewku wież.
 
-## Drzewko ulepszeń (klawisz T)
+## Drzewka ulepszeń (klawisz T)
 
-Cztery gałęzie po trzy poziomy, każdy wymaga poprzedniego. Bez nich zaczynasz
-tylko z piechurem, łucznikiem i łucznią.
+Trzy niezależne drzewka — **Wojsko, Wieże, Zamek** — każde po **siedem poziomów**.
+Na każdym poziomie wybierasz **jedno z trzech** ulepszeń, reszta przepada bezpowrotnie,
+więc jedna partia nigdy nie wygląda jak druga.
 
-| Gałąź | Poziom 1 | Poziom 2 | Poziom 3 |
-|---|---|---|---|
-| Koszary | włócznicy | jeźdźcy | tarany |
-| Kuźnia | jednostki +15% obrażeń | +30% obrażeń | +50% obrażeń i +10% życia |
-| Warsztat | balisty | wieże ognia | wieże mrozu, wieże +12% zasięgu |
-| Targ | dochód +6/s | +12/s i jednostki tańsze o 8% | +20/s i tańsze o 15% |
+Koszty poziomów: 180, 320, 480, 680, 920, 1200, 1600.
 
-Każdy gracz rozwija własne drzewko, więc w 2v2 możecie podzielić się rolami.
+- **Wojsko** — obrażenia, życie i prędkość jednostek, premie dla konkretnych typów,
+  tańszy werbunek, regeneracja w marszu, szarża, burzyciele, odporność na spowolnienie.
+- **Wieże** — obrażenia, zasięg i szybkostrzelność, wzmocnienia pojedynczych typów,
+  mocniejszy mróz, przebijanie pancerza taranu, salwy, odłamki, czwarty poziom wież.
+- **Zamek** — dochód, życie zamku, odbudowa, premia do złota za zabicia,
+  wieżyczki zamkowe ostrzeliwujące wrogów.
+
+Każdy gracz rozwija własne drzewka, więc w 2v2 możecie podzielić się rolami.
 
 ## Ekonomia
 
-Start 200 złota, bazowy dochód 8/s. Ulepszenie dochodu daje +7/s, maksymalnie osiem razy.
-Za zabicie jednostki przeciwnika drużyna dostaje około 35% jej kosztu.
-
-## O balansie
-
-Liczby są pierwszym podejściem, sprawdzonym symulacjami, nie realną grą:
-
-- gracz, który nic nie robi, przegrywa z komputerem w okolicach 90 sekundy,
-- sam spam jednostek przegrywa z przeciwnikiem, który stawia wieże,
-- sama obrona wygrywa, ale wolno — koło 4 minuty.
-
-Wszystkie wartości siedzą w tablicach `UNITS`, `TOWERS` i stałych na górze `game.js`,
-więc stroi się je jedną linijką.
+Start 170 złota, bazowy dochód 6/s — celowo wolno. Dochód podbija się wyłącznie
+w drzewku zamku. Za zabicie jednostki przeciwnika drużyna dostaje około 22% jej kosztu,
+a gałąź „Łupy" to podnosi. Zamek ma 4000 życia na start i rośnie z ulepszeniami.
+Partia przeciw komputerowi trwa w okolicach 7 minut.
 
 ## Uwagi techniczne
 
-- Host liczy symulację i rozsyła stan 20 razy na sekundę; pozostali wysyłają tylko rozkazy
-  zakupu, nie strumień wejścia — dzięki temu 2v2 działa na jednym połączeniu do hosta.
-- Broker PeerJS służy wyłącznie do skojarzenia graczy, sama gra idzie bezpośrednio.
+- Host liczy symulację i rozsyła stan 20 razy na sekundę; pozostali wysyłają tylko
+  rozkazy zakupu. Wybory z drzewek lecą w stanie, a statystyki każdy przelicza u siebie.
+- Trasa to wygładzona krzywa Catmulla-Roma; jednostki chodzą po niej liczonym dystansem,
+  a pozycja na ekranie wynika z miejsca na trasie i odsunięcia w bok.
 - Wymagany HTTPS.
