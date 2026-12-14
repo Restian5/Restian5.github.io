@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena 2D — co-op dla dwóch</title>
+<style>
+  :root{ --bg:#0d1017; --panel:#161b26; --line:#272f3f; --txt:#e6eaf2; --dim:#8b94a7; --acc:#4da3ff; --acc2:#ffb04d; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+  #wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  canvas{background:#0a0d14;display:block;max-width:100%;max-height:100%;
+    border:1px solid var(--line);border-radius:10px;cursor:crosshair;touch-action:none}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(8,10,16,.88);backdrop-filter:blur(3px);padding:16px}
+  .card{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px}
+  h1{margin:0 0 4px;font-size:22px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:18px;line-height:1.5}
+  button{width:100%;padding:11px 14px;margin-top:8px;border-radius:9px;border:1px solid var(--line);
+    background:#1e2534;color:var(--txt);font-size:14px;font-weight:600;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#07121f}
+  input{width:100%;padding:11px 14px;margin-top:8px;border-radius:9px;border:1px solid var(--line);
+    background:#10141d;color:var(--txt);font-size:16px;letter-spacing:3px;text-transform:uppercase;text-align:center}
+  .code{font-size:30px;letter-spacing:8px;font-weight:700;text-align:center;color:var(--acc2);
+    background:#10141d;border:1px dashed var(--line);border-radius:9px;padding:14px;margin:12px 0 4px}
+  .row{display:flex;gap:8px}.row>button{margin-top:8px}
+  .status{font-size:13px;color:var(--dim);margin-top:12px;text-align:center;min-height:18px}
+  .keys{font-size:12px;color:var(--dim);margin-top:16px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+  .hide{display:none}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="1200" height="800"></canvas>
+
+  <div class="overlay" id="menu">
+    <div class="card">
+      <h1>Arena 2D</h1>
+      <div class="sub">Kooperacja dla dwóch graczy. Jeden zakłada grę i podaje kod, drugi go wpisuje.</div>
+
+      <div id="home">
+        <button class="primary" id="bHost">Załóż grę (jesteś hostem)</button>
+        <button id="bJoinView">Dołącz do kolegi</button>
+        <button id="bLocal">Dwóch na jednej klawiaturze</button>
+      </div>
+
+      <div id="hostView" class="hide">
+        <div class="sub">Wyślij koledze ten kod:</div>
+        <div class="code" id="roomCode">·····</div>
+        <div class="row"><button id="bCopy">Kopiuj kod</button><button id="bBack1">Wróć</button></div>
+      </div>
+
+      <div id="joinView" class="hide">
+        <div class="sub">Wpisz kod od kolegi:</div>
+        <input id="codeIn" maxlength="5" placeholder="KOD" autocomplete="off">
+        <button class="primary" id="bJoin">Połącz</button>
+        <button id="bBack2">Wróć</button>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <div class="keys">
+        <strong>Sterowanie:</strong> WSAD / strzałki — ruch · mysz — celowanie · lewy przycisk lub spacja — strzał<br>
+        <strong>Drugi gracz lokalnie:</strong> strzałki — ruch · celuje tam, gdzie idzie · Enter — strzał
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- stałe świata ---------- */
+var W = 1200, H = 800;
+var PR = 16;            // promień gracza
+var BR = 4;             // promień pocisku
+var P_SPEED = 260;
+var B_SPEED = 680;
+var FIRE_CD = 0.16;
+var B_DMG = 26;
+var RESPAWN = 6;
+
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+
+/* ---------- rola ---------- */
+var MODE = null;        // 'host' | 'client' | 'local'
+var conn = null, peer = null;
+var myIndex = 0;        // 0 host, 1 client
+
+/* ---------- stan gry (autorytet: host / local) ---------- */
+var G = null;
+
+function newPlayer(i){
+  return { i:i, x: W/2 + (i? 60 : -60), y: H/2, vx:0, vy:0, ang:0,
+           hp:100, cd:0, dead:false, timer:0, kills:0 };
+}
+function newGame(){
+  return { p:[newPlayer(0), newPlayer(1)], b:[], e:[], fx:[],
+           wave:0, spawnLeft:0, spawnCd:0, score:0, over:false, t:0, waveMsg:0 };
+}
+
+/* ---------- wejście ---------- */
+var keys = {};
+var mouse = { x: W/2, y: 0, down:false };
+
+window.addEventListener('keydown', function(e){
+  keys[e.code] = true;
+  if (e.code==='Space' || e.code==='Enter' || e.code.indexOf('Arrow')===0) e.preventDefault();
+  if (e.code==='KeyR' && G && G.over && MODE!=='client') restart();
+});
+window.addEventListener('keyup', function(e){ keys[e.code] = false; });
+
+function canvasPoint(ev){
+  var r = cv.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+}
+cv.addEventListener('mousemove', function(ev){ var p = canvasPoint(ev); mouse.x=p.x; mouse.y=p.y; });
+cv.addEventListener('mousedown', function(ev){ ev.preventDefault(); mouse.down = true; });
+window.addEventListener('mouseup', function(){ mouse.down = false; });
+cv.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+function readInput(){
+  var ax = 0, ay = 0;
+  if (keys.KeyA || keys.ArrowLeft)  ax -= 1;
+  if (keys.KeyD || keys.ArrowRight) ax += 1;
+  if (keys.KeyW || keys.ArrowUp)    ay -= 1;
+  if (keys.KeyS || keys.ArrowDown)  ay += 1;
+  var me = G ? G.p[myIndex] : null;
+  var ang = me ? Math.atan2(mouse.y - me.y, mouse.x - me.x) : 0;
+  return { ax:ax, ay:ay, ang:ang, sh: (mouse.down || !!keys.Space) };
+}
+function readInputLocal2(){
+  var ax = 0, ay = 0;
+  if (keys.ArrowLeft) ax -= 1;
+  if (keys.ArrowRight) ax += 1;
+  if (keys.ArrowUp) ay -= 1;
+  if (keys.ArrowDown) ay += 1;
+  var ang = (ax||ay) ? Math.atan2(ay, ax) : (G ? G.p[1].ang : 0);
+  return { ax:ax, ay:ay, ang:ang, sh: !!keys.Enter };
+}
+function readInputLocal1(){
+  var ax = 0, ay = 0;
+  if (keys.KeyA) ax -= 1;
+  if (keys.KeyD) ax += 1;
+  if (keys.KeyW) ay -= 1;
+  if (keys.KeyS) ay += 1;
+  var me = G.p[0];
+  return { ax:ax, ay:ay, ang: Math.atan2(mouse.y - me.y, mouse.x - me.x),
+           sh: (mouse.down || !!keys.Space) };
+}
+
+var remoteInput = { ax:0, ay:0, ang:0, sh:false };
+
+/* ---------- symulacja (tylko host / local) ---------- */
+function spawnWave(){
+  G.wave++;
+  G.spawnLeft = 4 + G.wave * 2;
+  G.spawnCd = 0;
+  G.waveMsg = 2.2;
+}
+function spawnEnemy(){
+  var side = (Math.random()*4)|0, x, y;
+  if (side===0){ x = Math.random()*W; y = -30; }
+  else if (side===1){ x = W+30; y = Math.random()*H; }
+  else if (side===2){ x = Math.random()*W; y = H+30; }
+  else { x = -30; y = Math.random()*H; }
+  var tank = G.wave >= 3 && Math.random() < Math.min(0.1 + G.wave*0.03, 0.3);
+  if (tank) G.e.push({ x:x, y:y, hp:170, max:170, r:26, sp:62 + G.wave*2, t:1 });
+  else      G.e.push({ x:x, y:y, hp:46,  max:46,  r:14, sp:96 + G.wave*5, t:0 });
+}
+function hurtPlayer(p, dmg){
+  if (p.dead) return;
+  p.hp -= dmg;
+  if (p.hp <= 0){ p.hp = 0; p.dead = true; p.timer = RESPAWN; }
+}
+function boom(x, y, n, c){
+  for (var i=0;i<n;i++){
+    var a = Math.random()*Math.PI*2, s = 40 + Math.random()*190;
+    G.fx.push({ x:x, y:y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:0.45, c:c });
+  }
+}
+
+function step(dt, in0, in1){
+  G.t += dt;
+  if (G.waveMsg > 0) G.waveMsg -= dt;
+
+  var ins = [in0, in1];
+  var i, j, p, e, b;
+
+  /* gracze */
+  for (i=0;i<2;i++){
+    p = G.p[i];
+    var inp = ins[i] || { ax:0, ay:0, ang:p.ang, sh:false };
+    p.ang = inp.ang;
+    if (p.dead){
+      p.timer -= dt;
+      if (p.timer <= 0 && !G.over){
+        var other = G.p[1-i];
+        p.dead = false; p.hp = 100;
+        p.x = other && !other.dead ? other.x : W/2;
+        p.y = other && !other.dead ? other.y : H/2;
+      }
+      continue;
+    }
+    var len = Math.hypot(inp.ax, inp.ay) || 1;
+    p.x += (inp.ax/len) * P_SPEED * dt;
+    p.y += (inp.ay/len) * P_SPEED * dt;
+    p.x = Math.max(PR, Math.min(W-PR, p.x));
+    p.y = Math.max(PR, Math.min(H-PR, p.y));
+    p.cd -= dt;
+    if (inp.sh && p.cd <= 0){
+      p.cd = FIRE_CD;
+      G.b.push({ x: p.x + Math.cos(p.ang)*PR, y: p.y + Math.sin(p.ang)*PR,
+                 vx: Math.cos(p.ang)*B_SPEED, vy: Math.sin(p.ang)*B_SPEED, life:1.3, o:i });
+    }
+  }
+
+  /* pociski */
+  for (i = G.b.length - 1; i >= 0; i--){
+    b = G.b[i];
+    b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    if (b.life <= 0 || b.x < -20 || b.x > W+20 || b.y < -20 || b.y > H+20){ G.b.splice(i,1); continue; }
+    for (j = G.e.length - 1; j >= 0; j--){
+      e = G.e[j];
+      if ((b.x-e.x)*(b.x-e.x) + (b.y-e.y)*(b.y-e.y) < (e.r+BR)*(e.r+BR)){
+        e.hp -= B_DMG;
+        G.b.splice(i,1);
+        if (e.hp <= 0){
+          boom(e.x, e.y, e.t ? 22 : 11, e.t ? '#ff8a4d' : '#ff5d6c');
+          G.e.splice(j,1);
+          G.score += e.t ? 50 : 15;
+          G.p[b.o].kills++;
+        } else {
+          boom(b.x, b.y, 3, '#ffd27a');
+        }
+        break;
+      }
+    }
+  }
+
+  /* przeciwnicy */
+  for (i=0;i<G.e.length;i++){
+    e = G.e[i];
+    var tp = null, best = Infinity;
+    for (j=0;j<2;j++){
+      p = G.p[j];
+      if (p.dead) continue;
+      var d = (p.x-e.x)*(p.x-e.x) + (p.y-e.y)*(p.y-e.y);
+      if (d < best){ best = d; tp = p; }
+    }
+    if (!tp) continue;
+    var a = Math.atan2(tp.y - e.y, tp.x - e.x);
+    e.x += Math.cos(a) * e.sp * dt;
+    e.y += Math.sin(a) * e.sp * dt;
+    if (best < (e.r + PR) * (e.r + PR)) hurtPlayer(tp, (e.t ? 46 : 26) * dt);
+  }
+
+  /* cząsteczki */
+  for (i = G.fx.length - 1; i >= 0; i--){
+    var f = G.fx[i];
+    f.x += f.vx*dt; f.y += f.vy*dt; f.vx *= 0.93; f.vy *= 0.93; f.life -= dt;
+    if (f.life <= 0) G.fx.splice(i,1);
+  }
+
+  /* fale */
+  if (!G.over){
+    if (G.spawnLeft > 0){
+      G.spawnCd -= dt;
+      if (G.spawnCd <= 0){ spawnEnemy(); G.spawnLeft--; G.spawnCd = Math.max(0.18, 0.75 - G.wave*0.03); }
+    } else if (G.e.length === 0){
+      spawnWave();
+    }
+    if (G.p[0].dead && G.p[1].dead) G.over = true;
+  }
+}
+
+function restart(){
+  G = newGame();
+  spawnWave();
+}
+
+/* ---------- sieć ---------- */
+function send(obj){
+  if (conn && conn.open){ try { conn.send(obj); } catch(err){} }
+}
+function packState(){
+  var i, p, out = { t:'s', w:G.wave, sc:G.score, go:G.over, wm:G.waveMsg, p:[], b:[], e:[] };
+  for (i=0;i<2;i++){
+    p = G.p[i];
+    out.p.push([Math.round(p.x), Math.round(p.y), +p.ang.toFixed(2), Math.round(p.hp), p.dead?1:0, Math.round(p.timer), p.kills]);
+  }
+  for (i=0;i<G.b.length;i++) out.b.push([Math.round(G.b[i].x), Math.round(G.b[i].y)]);
+  for (i=0;i<G.e.length;i++) out.e.push([Math.round(G.e[i].x), Math.round(G.e[i].y), G.e[i].r, Math.round(G.e[i].hp), G.e[i].max, G.e[i].t]);
+  return out;
+}
+function applyState(s){
+  if (!G) G = newGame();
+  G.wave = s.w; G.score = s.sc; G.over = s.go; G.waveMsg = s.wm;
+  for (var i=0;i<2;i++){
+    var a = s.p[i], p = G.p[i];
+    p.x = a[0]; p.y = a[1]; p.ang = a[2]; p.hp = a[3]; p.dead = !!a[4]; p.timer = a[5]; p.kills = a[6];
+  }
+  G.b = s.b.map(function(a){ return { x:a[0], y:a[1] }; });
+  G.e = s.e.map(function(a){ return { x:a[0], y:a[1], r:a[2], hp:a[3], max:a[4], t:a[5] }; });
+}
+
+var $ = function(id){ return document.getElementById(id); };
+function setStatus(txt){ $('status').textContent = txt || ''; }
+function show(id){
+  ['home','hostView','joinView'].forEach(function(v){ $(v).classList.toggle('hide', v !== id); });
+}
+function hideMenu(){ $('menu').style.display = 'none'; }
+
+function randCode(){
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+  for (var i=0;i<5;i++) s += A[(Math.random()*A.length)|0];
+  return s;
+}
+var PREFIX = 'arena2d-v1-';
+
+$('bHost').onclick = function(){
+  var code = randCode();
+  show('hostView');
+  $('roomCode').textContent = code;
+  setStatus('Łączę z serwerem pośredniczącym…');
+  peer = new Peer(PREFIX + code, { debug:1 });
+  peer.on('open', function(){ setStatus('Czekam na kolegę…'); });
+  peer.on('error', function(err){ setStatus('Błąd: ' + err.type + ' — spróbuj jeszcze raz.'); });
+  peer.on('connection', function(c){
+    conn = c;
+    conn.on('open', function(){
+      MODE = 'host'; myIndex = 0;
+      restart(); hideMenu();
+    });
+    conn.on('data', function(d){ if (d && d.t === 'i') remoteInput = d; });
+    conn.on('close', function(){ setStatus('Kolega się rozłączył.'); location.reload(); });
+  });
+};
+$('bCopy').onclick = function(){
+  var c = $('roomCode').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(c).then(
+    function(){ setStatus('Skopiowano kod.'); }, function(){ setStatus('Przepisz kod ręcznie.'); });
+};
+$('bJoinView').onclick = function(){ show('joinView'); setStatus(''); $('codeIn').focus(); };
+$('bBack1').onclick = $('bBack2').onclick = function(){
+  if (peer){ try{ peer.destroy(); }catch(e){} peer = null; }
+  show('home'); setStatus('');
+};
+$('bJoin').onclick = function(){
+  var code = ($('codeIn').value || '').trim().toUpperCase();
+  if (code.length !== 5){ setStatus('Kod ma 5 znaków.'); return; }
+  setStatus('Łączę…');
+  peer = new Peer(null, { debug:1 });
+  peer.on('open', function(){
+    conn = peer.connect(PREFIX + code, { reliable:false });
+    conn.on('open', function(){ MODE = 'client'; myIndex = 1; hideMenu(); });
+    conn.on('data', function(d){ if (d && d.t === 's') applyState(d); });
+    conn.on('close', function(){ location.reload(); });
+    setTimeout(function(){ if (MODE !== 'client') setStatus('Brak odpowiedzi — sprawdź kod i czy kolega ma otwartą grę.'); }, 9000);
+  });
+  peer.on('error', function(err){ setStatus('Błąd połączenia: ' + err.type); });
+};
+$('bLocal').onclick = function(){ MODE = 'local'; myIndex = 0; restart(); hideMenu(); };
+
+/* ---------- rysowanie ---------- */
+var COL = ['#4da3ff', '#5ee08a'];
+
+function drawGrid(){
+  ctx.strokeStyle = '#141a26'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var x=0;x<=W;x+=60){ ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H); }
+  for (var y=0;y<=H;y+=60){ ctx.moveTo(0,y+.5); ctx.lineTo(W,y+.5); }
+  ctx.stroke();
+}
+function drawPlayer(p, i){
+  if (p.dead){
+    ctx.globalAlpha = .35;
+    ctx.fillStyle = COL[i];
+    ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(Math.ceil(p.timer) + ' s', p.x, p.y - 24);
+    return;
+  }
+  ctx.save();
+  ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+  ctx.fillStyle = '#2b3446';
+  ctx.fillRect(PR-4, -4, 20, 8);
+  ctx.restore();
+
+  ctx.fillStyle = COL[i];
+  ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, 6.3); ctx.fill();
+  if (i === myIndex && MODE !== 'local'){
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, PR + 4, 0, 6.3); ctx.stroke();
+  }
+  // pasek hp
+  ctx.fillStyle = '#000'; ctx.fillRect(p.x-20, p.y-PR-12, 40, 5);
+  ctx.fillStyle = p.hp > 40 ? '#5ee08a' : '#ff5d6c';
+  ctx.fillRect(p.x-20, p.y-PR-12, 40*(p.hp/100), 5);
+}
+function drawEnemy(e){
+  ctx.fillStyle = e.t ? '#ff8a4d' : '#ff5d6c';
+  ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 6.3); ctx.fill();
+  ctx.fillStyle = '#0a0d14';
+  ctx.beginPath(); ctx.arc(e.x, e.y, e.r*0.38, 0, 6.3); ctx.fill();
+  if (e.hp < e.max){
+    ctx.fillStyle = '#000'; ctx.fillRect(e.x-e.r, e.y-e.r-8, e.r*2, 4);
+    ctx.fillStyle = '#ffd27a'; ctx.fillRect(e.x-e.r, e.y-e.r-8, e.r*2*(e.hp/e.max), 4);
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawGrid();
+  if (!G) return;
+  var i;
+  for (i=0;i<G.fx.length;i++){
+    var f = G.fx[i];
+    ctx.globalAlpha = Math.max(0, f.life/0.45);
+    ctx.fillStyle = f.c;
+    ctx.fillRect(f.x-2, f.y-2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+  for (i=0;i<G.e.length;i++) drawEnemy(G.e[i]);
+  ctx.fillStyle = '#ffe9a8';
+  for (i=0;i<G.b.length;i++){ ctx.beginPath(); ctx.arc(G.b[i].x, G.b[i].y, BR, 0, 6.3); ctx.fill(); }
+  for (i=0;i<2;i++) drawPlayer(G.p[i], i);
+
+  ctx.fillStyle = '#e6eaf2'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('Fala ' + G.wave + '   ·   Punkty ' + G.score, 16, 28);
+  ctx.textAlign = 'right'; ctx.font = '13px system-ui'; ctx.fillStyle = '#8b94a7';
+  ctx.fillText(MODE === 'local' ? 'lokalnie' : (MODE === 'host' ? 'host' : 'gość'), W-16, 26);
+
+  if (G.waveMsg > 0 && !G.over){
+    ctx.globalAlpha = Math.min(1, G.waveMsg);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffb04d'; ctx.font = 'bold 44px system-ui';
+    ctx.fillText('FALA ' + G.wave, W/2, H/2 - 40);
+    ctx.globalAlpha = 1;
+  }
+  if (G.over){
+    ctx.fillStyle = 'rgba(8,10,16,.8)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff5d6c'; ctx.font = 'bold 52px system-ui';
+    ctx.fillText('KONIEC GRY', W/2, H/2 - 20);
+    ctx.fillStyle = '#e6eaf2'; ctx.font = '20px system-ui';
+    ctx.fillText('Fala ' + G.wave + ' · ' + G.score + ' pkt', W/2, H/2 + 20);
+    ctx.fillStyle = '#8b94a7'; ctx.font = '15px system-ui';
+    ctx.fillText(MODE === 'client' ? 'Host wciska R, żeby zagrać od nowa' : 'Wciśnij R, żeby zagrać od nowa', W/2, H/2 + 56);
+  }
+}
+
+/* ---------- pętla ---------- */
+var last = performance.now(), netAcc = 0;
+function loop(now){
+  var dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  if (MODE === 'host' && G){
+    step(dt, readInput(), remoteInput);
+    netAcc += dt;
+    if (netAcc >= 1/30){ netAcc = 0; send(packState()); }
+  } else if (MODE === 'local' && G){
+    step(dt, readInputLocal1(), readInputLocal2());
+  } else if (MODE === 'client'){
+    send(Object.assign({ t:'i' }, readInput()));
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
