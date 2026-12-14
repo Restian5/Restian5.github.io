@@ -50,6 +50,21 @@ Cztery pola na stronę, dwa na alejkę. Jednostki nie atakują wież — muszą 
 | Mróz | 150 | spowalnia o 45% |
 
 Trzy poziomy ulepszeń — każdy podnosi obrażenia i trochę zasięg.
+Balista, ogień i mróz wymagają kolejnych poziomów warsztatu.
+
+## Drzewko ulepszeń (klawisz T)
+
+Cztery gałęzie po trzy poziomy, każdy wymaga poprzedniego. Bez nich zaczynasz
+tylko z piechurem, łucznikiem i łucznią.
+
+| Gałąź | Poziom 1 | Poziom 2 | Poziom 3 |
+|---|---|---|---|
+| Koszary | włócznicy | jeźdźcy | tarany |
+| Kuźnia | jednostki +15% obrażeń | +30% obrażeń | +50% obrażeń i +10% życia |
+| Warsztat | balisty | wieże ognia | wieże mrozu, wieże +12% zasięgu |
+| Targ | dochód +6/s | +12/s i jednostki tańsze o 8% | +20/s i tańsze o 15% |
+
+Każdy gracz rozwija własne drzewko, więc w 2v2 możecie podzielić się rolami.
 
 ## Ekonomia
 
