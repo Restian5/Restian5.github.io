@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tank Brigade — 35 etapów na dwóch graczy</title>
+<style>
+  :root{ --bg:#07080b; --panel:#13161f; --line:#262c3b; --txt:#e8edf7; --dim:#8591ab; --acc:#e8c84a; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;align-items:center;justify-content:center}
+  #wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;max-width:100%;max-height:100%;image-rendering:pixelated;
+    border:2px solid #2a2f3d;border-radius:6px;background:#000}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(7,8,11,.93);padding:16px;overflow:auto}
+  .card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:24px}
+  h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}
+  h1 span{color:var(--acc)}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:18px;line-height:1.55}
+  button{width:100%;padding:12px 14px;margin-top:8px;border-radius:10px;border:1px solid var(--line);
+    background:#1b2231;color:var(--txt);font-size:14px;font-weight:600;cursor:pointer}
+  button:hover{border-color:var(--acc);background:#222b3d}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#1a1405}
+  input{width:100%;padding:12px 14px;margin-top:8px;border-radius:10px;border:1px solid var(--line);
+    background:#0c0f16;color:var(--txt);font-size:18px;letter-spacing:5px;text-transform:uppercase;text-align:center}
+  .code{font-size:34px;letter-spacing:10px;font-weight:700;text-align:center;color:var(--acc);
+    background:#0c0f16;border:1px dashed var(--line);border-radius:10px;padding:16px;margin:12px 0 4px}
+  .row{display:flex;gap:8px}.row>button{margin-top:8px}
+  .status{font-size:13px;color:var(--dim);margin-top:12px;text-align:center;min-height:18px}
+  .keys{font-size:12px;color:var(--dim);margin-top:18px;line-height:1.9;
+    border-top:1px solid var(--line);padding-top:14px}
+  .keys b{color:var(--txt)}
+  kbd{background:#0c0f16;border:1px solid var(--line);border-radius:4px;padding:1px 6px;
+    font-family:ui-monospace,monospace;font-size:11px;color:var(--txt)}
+  .hide{display:none}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="752" height="624"></canvas>
+
+  <div class="overlay" id="menu">
+    <div class="card">
+      <h1>Tank <span>Brigade</span></h1>
+      <div class="sub">35 etapów, cztery typy wrogich czołgów, sześć bonusów.
+        Bronicie bazy na dole planszy — gdy padnie, koniec gry.</div>
+
+      <div id="home">
+        <button class="primary" id="bHost">Załóż grę (jesteś hostem)</button>
+        <button id="bJoinView">Dołącz do kolegi</button>
+        <button id="bLocal">Dwóch na jednej klawiaturze</button>
+        <button id="bSolo">Sam</button>
+      </div>
+
+      <div id="hostView" class="hide">
+        <div class="sub">Wyślij koledze ten kod:</div>
+        <div class="code" id="roomCode">·····</div>
+        <div class="row"><button id="bCopy">Kopiuj kod</button><button id="bBack1">Wróć</button></div>
+      </div>
+
+      <div id="joinView" class="hide">
+        <div class="sub">Wpisz kod od kolegi:</div>
+        <input id="codeIn" maxlength="5" placeholder="KOD" autocomplete="off">
+        <button class="primary" id="bJoin">Połącz</button>
+        <button id="bBack2">Wróć</button>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <div class="keys">
+        <b>Online i sam</b> — <kbd>WSAD</kbd> lub strzałki, strzał <kbd>Spacja</kbd><br>
+        <b>Na jednej klawiaturze</b> — gracz I <kbd>WSAD</kbd> + <kbd>Spacja</kbd>,
+        gracz II strzałki + <kbd>Enter</kbd><br>
+        <b>Restart po przegranej</b> <kbd>R</kbd><br>
+        Cegłę przestrzelisz od razu, stal dopiero z trzecią gwiazdką.
+        Woda zatrzymuje czołg, krzaki zasłaniają, lód znosi.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
